@@ -1,0 +1,5 @@
+-- OWNER: Database developer (SQLite / Repository)
+-- GITLAB ISSUE: Create seeded database with sample items
+-- STATUS: TODO. This is NOT the required seeded SQLite .db file.
+-- Add at least 6 listed items and an owner once schema is approved.
+-- Produce and commit an actual seeded database file for deliverables.
