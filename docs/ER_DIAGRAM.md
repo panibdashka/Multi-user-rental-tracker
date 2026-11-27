@@ -12,7 +12,7 @@ Check the schema against `src/main/resources/schema.sql`. Include primary/foreig
 | id         | INTEGER   | PRIMARY KEY        |   
 | username   | TEXT      | UNIQUE, NOT NULL   |   
 | password   | TEXT      | NULL               |   
-| created_at | TEXT      | NOT NULL, DEFAULT(CURRENT_TIMESTAMP)
+| created_at | TEXT      | NOT NULL, DEFAULT (CURRENT_TIMESTAMP)
 
 ## listed_items
 | Column       | Data type | Constraints |
@@ -23,5 +23,20 @@ Check the schema against `src/main/resources/schema.sql`. Include primary/foreig
 | description  | TEXT      | -           |
 | cost_per_day | INTEGER   | CHECK (cost_per_day > 0), NOT NULL      |
 | status       | TEXT      | CHECK (status IN ('available', 'rented', 'unlisted')), NOT NULL     |
-| created_at   | TEXT      | NOT NULL, DEFAULT(CURRENT_TIMESTAMP)
+| created_at   | TEXT      | NOT NULL, DEFAULT (CURRENT_TIMESTAMP) |
 
+## rentals
+| Column      | Data type | Constraints |
+|-------------|-----------|-------------|
+| rental_id   | INTEGER   | PRIMARY KEY |
+| item_id     | INTEGER   | FOREIGN KEY REFERENCES listed_items (item_id), NOT NULL |
+| renter_id   | INTEGER   | FOREIGN KEY REFERENCES users (id), NOT NULL |
+| start_time  | TEXT      | NOT NULL, DEFAULT(CURRENT_TIMESTAMP) |
+| end_time    | TEXT      | NOT NULL, CHECK (end_time > start_time) |
+| returned_at | TEXT      | NULL |
+| status      | TEXT      | NOT NULL, CHECK (status IN ('active', 'closed')) |
+
+## relationships
+users -> listed_items (1:N)
+users -> rentals (1:N)
+listed_items -> rentals (1:N)
