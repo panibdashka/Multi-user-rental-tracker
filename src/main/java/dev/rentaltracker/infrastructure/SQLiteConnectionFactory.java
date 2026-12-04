@@ -22,10 +22,10 @@ public final class SQLiteConnectionFactory {
             throw new DatabaseOpenException("Failed to open database", e);
         }
         
-        try (Statement statement = connection.createStatement())
-        {
+        try (Statement statement = connection.createStatement()){
             statement.execute("PRAGMA foreign_keys = ON");
         }catch(SQLException e){
+            
             try {
                 connection.close();
             }catch (SQLException closeError){
