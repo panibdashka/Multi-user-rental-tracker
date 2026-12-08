@@ -5,6 +5,9 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashSet;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+import java.nio.file.Files;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,4 +106,39 @@ public class DatabaseInitializerTest {
             assertInstanceOf(SQLException.class, e.getCause());
         }
     }
+
+    @Test 
+    void shouldPreserveDataAfterReopeningDatabase() throws SQLException {
+        Path dbPath = tempDir.resolve("test.db");
+        String jdbcUrl = "jdbc:sqlite:" + dbPath.toAbsolutePath();
+
+        SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
+        DatabaseInitializer initializer = new DatabaseInitializer();
+        
+        assertFalse(Files.exists(dbPath));
+        try(Connection connection = factory.open(jdbcUrl)){
+            assertTrue(Files.exists(dbPath));
+            initializer.initialize(connection);
+
+            try(Statement statement = connection.createStatement()){
+                int a = statement.executeUpdate("INSERT INTO users (username) VALUES ('Alex')");
+                assertEquals(1, a);
+            }
+
+        }
+
+        try(Connection connection = factory.open(jdbcUrl)){
+            initializer.initialize(connection);
+
+            Statement statement = connection.createStatement();
+            ResultSet resultSet = statement.executeQuery("SELECT username FROM users");
+            
+            assertTrue(resultSet.next());
+            String username = resultSet.getString("username");
+            assertEquals("Alex", username);
+        }
+    }
+
+    @TempDir
+    Path tempDir;
 }
