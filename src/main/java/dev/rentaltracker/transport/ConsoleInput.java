@@ -4,6 +4,7 @@ import java.io.*;
 import java.util.NoSuchElementException;
 import java.math.BigDecimal;
 import dev.rentaltracker.domain.Item;
+import dev.rentaltracker.domain.User;
 
 public record ConsoleInput(BufferedReader in, PrintStream out) {
     public String read(String prompt) {
@@ -35,6 +36,12 @@ public record ConsoleInput(BufferedReader in, PrintStream out) {
             }
             out.println("Enter a positive integer.");
         }
+    }
+
+    void showItem(Item item, User owner) {
+        out.printf("#%d %s%nDescription: %s%nCost per day: %s%nStatus: %s%nOwner: %s%nListed UTC: %s%n",
+                item.itemId(), item.itemName(), java.util.Objects.toString(item.description(), ""),
+                item.costPerDay(), item.status(), owner.username(), item.createdAt());
     }
 
     BigDecimal price() {

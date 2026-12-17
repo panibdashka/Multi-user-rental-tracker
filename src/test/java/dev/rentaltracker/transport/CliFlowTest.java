@@ -56,4 +56,19 @@ class CliFlowTest {
         Files.createDirectory(dir.resolve("test.db"));
         assertTrue(run("owner").contains("Database unavailable"));
     }
+
+    @Test void bothItemViewsIdentifyOwnerByUsername() {
+        String output = run("Mira", "1", "Camera", "Lens", "35", "2", "1", "b", "b", "3", "1", "b", "b", "5");
+        String details = "#1 Camera\nDescription: Lens\nCost per day: 35\nStatus: AVAILABLE\nOwner: Mira\nListed UTC: ";
+        assertEquals(2, output.replace("\r\n", "\n").split(java.util.regex.Pattern.quote(details), -1).length - 1);
+    }
+
+    @Test void recordListFiltersOutRentedAndDelistedItems() {
+        String output = run("Mira", "1", "Tent", "", "30", "1", "Bike", "", "20", "1", "Lamp", "", "5",
+                "2", "1", "1", "3", "1", "1", "Alex", "2", "3", "b", "5");
+        String lastList = output.substring(output.lastIndexOf("=== Available items ==="));
+        assertTrue(lastList.contains("Lamp | 5/day"));
+        assertFalse(lastList.contains("Tent"));
+        assertFalse(lastList.contains("Bike"));
+    }
 }

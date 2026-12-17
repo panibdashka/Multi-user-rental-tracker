@@ -33,7 +33,7 @@ abstract class SqliteRows<T> {
                 while (rows.next()) {
                     try {
                         result.add(map(rows));
-                    } catch (RuntimeException e) {
+                    } catch (SQLException | RuntimeException e) {
                         throw new MappingException("Invalid stored record", e);
                     }
                 }

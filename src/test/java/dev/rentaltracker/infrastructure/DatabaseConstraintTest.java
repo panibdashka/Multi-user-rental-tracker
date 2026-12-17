@@ -39,4 +39,18 @@ class DatabaseConstraintTest extends DatabaseTest {
             }
         }
     }
+
+    @Test void invalidStoredStatusPropagatesThroughRepository() throws Exception {
+        users.create("owner");
+        items.create(1, "Tent", null, BigDecimal.ONE);
+        // The public API only accepts valid enum values. Simulate a bad database-side write.
+        try (var s = db.createStatement()) {
+            s.execute("CREATE TRIGGER invalid_status AFTER UPDATE OF status ON listed_items "
+                    + "BEGIN UPDATE listed_items SET status='sold' WHERE item_id=NEW.item_id; END");
+        }
+        var error = assertThrows(ConstraintViolationException.class,
+                () -> items.updateStatus(1, dev.rentaltracker.domain.ItemStatus.UNLISTED));
+        assertEquals(CHECK, error.getType());
+        assertEquals("available", scalar("SELECT status FROM listed_items WHERE item_id=1"));
+    }
 }

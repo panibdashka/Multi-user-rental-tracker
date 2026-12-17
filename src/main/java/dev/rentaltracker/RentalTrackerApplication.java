@@ -40,8 +40,8 @@ public final class RentalTrackerApplication {
                 var inventory = new InventoryService(new SqliteItemRepository(db), rentals, transactions);
                 var service = new RentalService(inventory, rentals, users, transactions, Clock.systemUTC());
                 var pages = new Pagination(reader, out);
-                var rentalScreen = new RentalScreen(owner.id(), input, pages, inventory, service);
-                var items = new InventoryScreen(owner.id(), input, pages, inventory, rentalScreen);
+                var rentalScreen = new RentalScreen(owner, input, pages, inventory, service);
+                var items = new InventoryScreen(owner, input, pages, inventory, rentalScreen);
                 new MainMenu(reader, out, items::list, items::show,
                         rentalScreen::showRecordRental, rentalScreen::showConfirmReturn).run();
             }
