@@ -16,7 +16,7 @@ public final class RentalTrackerApplication {
 
     public static void main(String[] args) {
         run(databasePath(args),
-                new BufferedReader(new InputStreamReader(System.in)), System.out);
+                new BufferedReader(new InputStreamReader(System.in, java.nio.charset.StandardCharsets.UTF_8)), System.out);
     }
 
     static Path databasePath(String[] args) {
@@ -42,7 +42,8 @@ public final class RentalTrackerApplication {
                 var pages = new Pagination(reader, out);
                 var rentalScreen = new RentalScreen(owner.id(), input, pages, inventory, service);
                 var items = new InventoryScreen(owner.id(), input, pages, inventory, rentalScreen);
-                new MainMenu(input, items, rentalScreen).run();
+                new MainMenu(reader, out, items::list, items::show,
+                        rentalScreen::showRecordRental, rentalScreen::showConfirmReturn).run();
             }
         } catch (NoSuchElementException | UncheckedIOException e) {
             out.println("Input closed.");
@@ -51,6 +52,5 @@ public final class RentalTrackerApplication {
         } catch (SQLException | IOException e) {
             out.println("Cannot access database file.");
         }
-        out.println("Goodbye.");
     }
 }

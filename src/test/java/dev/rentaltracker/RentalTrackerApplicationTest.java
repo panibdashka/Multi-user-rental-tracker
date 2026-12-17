@@ -26,5 +26,7 @@ class RentalTrackerApplicationTest {
             System.setIn(originalIn);
         }
         assertTrue(captured.toString(StandardCharsets.UTF_8).contains("=== Rental Tracker ==="));
+        assertTrue(captured.toString(StandardCharsets.UTF_8).contains("1) List an item"));
+        assertTrue(captured.toString(StandardCharsets.UTF_8).contains("Goodbye!"));
     }
 }
