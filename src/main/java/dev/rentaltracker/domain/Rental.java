@@ -1,13 +1,17 @@
-// OWNER: Team Lead (Domain / Service)
-// GITLAB ISSUE(S): Implement domain models and item state machine
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
-
 package dev.rentaltracker.domain;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
-public final class Rental {
-    // TODO: Implement fields: rentalId, itemId, renterId,
-    //       startTime, endTime, nullable returnedAt, status (RentalStatus).
-    // Rental history is NEVER deleted after a return.
+public record Rental(long rentalId, long itemId, long renterId, LocalDateTime startTime,
+                     LocalDateTime endTime, LocalDateTime returnedAt, RentalStatus status) {
+    public Rental {
+        if (rentalId <= 0 || itemId <= 0 || renterId <= 0) throw new IllegalArgumentException("Invalid rental IDs");
+        Objects.requireNonNull(status);
+        if (!endTime.isAfter(startTime)) throw new IllegalArgumentException("Invalid rental interval");
+        if ((status == RentalStatus.ACTIVE) != (returnedAt == null)
+                || returnedAt != null && returnedAt.isBefore(startTime)) {
+            throw new IllegalArgumentException("Invalid return time or status");
+        }
+    }
 }

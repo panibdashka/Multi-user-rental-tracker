@@ -1,9 +1,22 @@
-// OWNER: Team Lead (Domain / Service)
-// GITLAB ISSUE: Add business logic and state transition tests
-// STATUS: TEST TEMPLATE - no test cases implemented yet.
-
 package dev.rentaltracker.domain;
 
-// TODO: Add @Test methods for every allowed and forbidden transition.
-// Include delist while rented and return of a delisted item.
-class ItemStateMachineTest {}
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import java.util.Map;
+
+class ItemStateMachineTest {
+    @Test void checksAllCombinations() {
+        var machine = new ItemStateMachine();
+        var allowed = Map.of("AVAILABLE RENT false", "RENTED", "AVAILABLE DELIST false", "UNLISTED",
+                "RENTED DELIST true", "UNLISTED", "RENTED RETURN true", "AVAILABLE",
+                "UNLISTED RETURN true", "UNLISTED", "UNLISTED RELIST false", "AVAILABLE");
+        for (var state : ItemStatus.values()) for (var action : ItemAction.values()) {
+            for (boolean active : new boolean[]{true, false}) {
+                var expected = allowed.get(state + " " + action + " " + active);
+                if (expected == null) assertThrows(IllegalStateException.class,
+                        () -> machine.transition(state, action, active));
+                else assertEquals(expected, machine.transition(state, action, active).name());
+            }
+        }
+    }
+}

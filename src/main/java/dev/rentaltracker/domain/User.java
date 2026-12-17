@@ -1,14 +1,21 @@
-// OWNER: Team Lead (Domain / Service)
-// GITLAB ISSUE(S): Implement domain models and item state machine
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
-
 package dev.rentaltracker.domain;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
-/** A user may be the single owner or a renter; agree on owner identification first. */
-public final class User {
-    // TODO: Implement fields: id, username, nullable password, createdAt.
-    // TODO: Add a constructor / accessors and validate domain invariants.
-    // Database-generated timestamps should be mapped, not made up in the CLI.
+public record User(long id, String username, String password, LocalDateTime createdAt) {
+    public User {
+        if (id <= 0) throw new IllegalArgumentException("Invalid user ID");
+        username = validName(username);
+        Objects.requireNonNull(createdAt);
+    }
+
+    public static String validName(String value) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Name is required");
+        return value.strip();
+    }
+
+    public long getId() { return id; }
+    public String getUsername() { return username; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

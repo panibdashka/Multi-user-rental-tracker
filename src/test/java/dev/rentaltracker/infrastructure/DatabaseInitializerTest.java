@@ -23,7 +23,7 @@ public class DatabaseInitializerTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory(); 
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        try(Connection connection = factory.open("jdbc:sqlite::memory:")){
+        try(Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))){
             initializer.initialize(connection);
 
             try(Statement statement = connection.createStatement()){
@@ -50,7 +50,7 @@ public class DatabaseInitializerTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        try(Connection connection = factory.open("jdbc:sqlite::memory:")){
+        try(Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))){
             initializer.initialize(connection);
             initializer.initialize(connection);
         }
@@ -62,7 +62,7 @@ public class DatabaseInitializerTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        try(Connection connection = factory.open("jdbc:sqlite::memory:")){
+        try(Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))){
             initializer.initialize(connection);
             
             try(Statement statement = connection.createStatement()){
@@ -86,7 +86,7 @@ public class DatabaseInitializerTest {
     SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
     DatabaseInitializer initializer = new DatabaseInitializer();
 
-    try(Connection connection = factory.open("jdbc:sqlite::memory:")){
+    try(Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))){
         initializer.initialize(connection);
         assertFalse(connection.isClosed());
         }
@@ -97,7 +97,7 @@ public class DatabaseInitializerTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        Connection connection = factory.open("jdbc:sqlite::memory:");
+        Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"));
         connection.close();
         try { 
             initializer.initialize(connection);
