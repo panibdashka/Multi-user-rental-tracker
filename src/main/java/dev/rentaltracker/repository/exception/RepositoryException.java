@@ -3,7 +3,7 @@
 
 package dev.rentaltracker.repository.exception;
 
-public class RepositoryException extends RuntimeException {
+public class RepositoryException extends dev.rentaltracker.domain.OperationFailure {
     public RepositoryException(String message, Throwable cause) { super(message, cause); }
-    public RepositoryException(String message) { super(message); }
+    public RepositoryException(String message) { super(message, null); }
 }

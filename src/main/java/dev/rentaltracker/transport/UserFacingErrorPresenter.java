@@ -1,14 +1,16 @@
 package dev.rentaltracker.transport;
 
-import dev.rentaltracker.repository.exception.*;
+import dev.rentaltracker.domain.OperationFailure;
 import java.io.PrintStream;
 
 public record UserFacingErrorPresenter(PrintStream out) {
-    public void show(RepositoryException error) {
-        if (error instanceof RecordNotFoundException) out.println("Record not found. Refresh the list.");
-        else if (error instanceof ConstraintViolationException violation)
-            out.println("Database constraint: " + violation.getType());
-        else if (error instanceof MappingException) out.println("Stored data is invalid. Check the database.");
-        else out.println("Database unavailable. Check the file and try again.");
+    public void show(OperationFailure error) {
+        String message = switch (error.kind()) {
+            case NOT_FOUND -> "Record not found. Refresh the list.";
+            case CONSTRAINT -> "Database constraint: " + error.code();
+            case INVALID_DATA -> "Stored data is invalid. Check the database.";
+            case UNAVAILABLE -> "Database unavailable. Check the file and try again.";
+        };
+        out.println(message);
     }
 }

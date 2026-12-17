@@ -1,6 +1,6 @@
 package dev.rentaltracker.transport;
 
-import dev.rentaltracker.repository.exception.RepositoryException;
+import dev.rentaltracker.domain.OperationFailure;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -68,7 +68,7 @@ public final class MainMenu {
     private void runSafely(Runnable action) {
         try {
             action.run();
-        } catch (RepositoryException e) {
+        } catch (OperationFailure e) {
             new UserFacingErrorPresenter(out).show(e);
         } catch (IllegalStateException | IllegalArgumentException e) {
             out.println("Something went wrong: " + e.getMessage());

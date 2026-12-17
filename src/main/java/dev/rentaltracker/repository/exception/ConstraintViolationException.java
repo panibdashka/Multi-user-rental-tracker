@@ -13,4 +13,7 @@ public final class ConstraintViolationException extends RepositoryException {
     }
 
     public ConstraintType getType() { return type; }
+
+    @Override public Kind kind() { return Kind.CONSTRAINT; }
+    @Override public String code() { return type.name(); }
 }

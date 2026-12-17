@@ -16,6 +16,7 @@ class FailurePathsTest extends DatabaseTest {
         closed.close();
         var error = assertThrows(RepositoryException.class, () -> initializer.initialize(db, closed));
         assertInstanceOf(IOException.class, error.getCause());
+        assertEquals("UNAVAILABLE", error.code());
     }
 
     @Test void ignoredInsertCannotMasqueradeAsSuccess() throws Exception {
