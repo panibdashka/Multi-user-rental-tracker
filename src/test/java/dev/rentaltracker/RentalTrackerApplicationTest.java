@@ -8,16 +8,25 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 class RentalTrackerApplicationTest {
+    @Test void defaultsToPersonalDatabase() {
+        org.junit.jupiter.api.Assertions.assertEquals(java.nio.file.Path.of("data/rental-tracker.db"),
+                RentalTrackerApplication.databasePath(new String[0]));
+    }
     @Test
-    void mainPrintsStartupBanner() {
+    void mainPrintsStartupBanner(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
         PrintStream originalOut = System.out;
+        var originalIn = System.in;
+        System.setIn(new java.io.ByteArrayInputStream("owner\n5\n".getBytes()));
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
-            RentalTrackerApplication.main(new String[0]);
+            RentalTrackerApplication.main(new String[]{dir.resolve("cli.db").toString()});
         } finally {
             System.setOut(originalOut);
+            System.setIn(originalIn);
         }
         assertTrue(captured.toString(StandardCharsets.UTF_8).contains("=== Rental Tracker ==="));
+        assertTrue(captured.toString(StandardCharsets.UTF_8).contains("1) List an item"));
+        assertTrue(captured.toString(StandardCharsets.UTF_8).contains("Goodbye!"));
     }
 }

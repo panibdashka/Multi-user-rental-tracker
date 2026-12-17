@@ -17,6 +17,7 @@ import dev.rentaltracker.domain.User;
 import dev.rentaltracker.infrastructure.sqlite.SqliteUserRepository;
 
 public class SqliteUserRepositoryTest {
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir;
 
     @Test
     void shouldFindUserById() throws SQLException {
@@ -25,7 +26,7 @@ public class SqliteUserRepositoryTest {
         DatabaseInitializer initializer = new DatabaseInitializer();
 
         try (
-                Connection connection = factory.open("jdbc:sqlite::memory:")) {
+                Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
             initializer.initialize(connection);
 
             try (Statement statement = connection.createStatement()) {
@@ -52,7 +53,7 @@ public class SqliteUserRepositoryTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        try (Connection connection = factory.open("jdbc:sqlite::memory:")) {
+        try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
             initializer.initialize(connection);
 
             try (Statement statement = connection.createStatement()) {
@@ -73,7 +74,7 @@ public class SqliteUserRepositoryTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        try (Connection connection = factory.open("jdbc:sqlite::memory:")) {
+        try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
             initializer.initialize(connection);
 
             try (Statement statement = connection.createStatement()) {
@@ -100,7 +101,7 @@ public class SqliteUserRepositoryTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        try (Connection connection = factory.open("jdbc:sqlite::memory:")) {
+        try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
             initializer.initialize(connection);
 
             try (Statement statement = connection.createStatement()) {
@@ -122,7 +123,7 @@ public class SqliteUserRepositoryTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
         DatabaseInitializer initializer = new DatabaseInitializer();
 
-        try (Connection connection = factory.open("jdbc:sqlite::memory:")) {
+        try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
             initializer.initialize(connection);
 
             try (Statement statement = connection.createStatement()) {

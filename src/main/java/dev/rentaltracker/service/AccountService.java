@@ -1,15 +1,18 @@
-// OWNER: Team Lead (Domain / Service)
-// GITLAB ISSUE(S): Implement account and inventory services
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
-
 package dev.rentaltracker.service;
 
 import dev.rentaltracker.domain.User;
+import dev.rentaltracker.repository.*;
+import dev.rentaltracker.repository.exception.MappingException;
+import java.util.Optional;
 
-public final class AccountService {
+public record AccountService(UserRepository users, Transactions transactions) {
+    public Optional<User> owner() { return users.findPrimaryOwner(); }
+
     public User loadOrCreateOwner(String usernameOnFirstLaunch) {
-        // TODO: First launch creates owner; later runs load the SAME owner.
-        // Coordinate how the owner is distinguished from renters in the users table.
-        throw new UnsupportedOperationException("TODO: Implement account service");
+        return transactions.write(() -> owner().orElseGet(() -> {
+            User owner = users.create(User.validName(usernameOnFirstLaunch));
+            if (owner.id() != 1) throw new MappingException("Owner row is missing", null);
+            return owner;
+        }));
     }
 }

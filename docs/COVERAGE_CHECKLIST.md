@@ -1,12 +1,5 @@
-<!-- OWNER: Team Lead (Domain / Service) | GITLAB ISSUE: Configure JaCoCo and verify coverage | STATUS: TODO SKELETON -->
+# Verification
 
-# Coverage verification — TODO
+Run `mvn clean verify` on JDK 17. Inspect `target/site/jacoco/index.html` and compare XML counters to the [saved summary](coverage/README.md). The saved CSV lists every production class. No production filters are configured.
 
-The existing `pom.xml` already configures the JaCoCo agent and report goal.
-
-- [ ] Run `mvn clean verify` against completed features.
-- [ ] Inspect JaCoCo HTML and XML reports.
-- [ ] Agree which coverage counters fulfill the specification's "100%" requirement.
-- [ ] Add tests for missing paths; no fake tests that only call methods.
-- [ ] Commit the required coverage report to an intentional tracked location (e.g. `docs/coverage/`).
-- [ ] Verify clean clone setup and a real seeded SQLite database file.
+The suite uses JUnit 5, disposable SQLite files, constraint failures, intentional trigger aborts, scripted CLI interactions and repeated connections. Direct JDBC queries confirm final state. The demo guide covers a separate multi-process check.

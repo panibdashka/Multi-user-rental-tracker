@@ -1,15 +1,16 @@
-// OWNER: CLI developer (Transport)
-// GITLAB ISSUE(S): Add CLI input validation and tests
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
-
 package dev.rentaltracker.transport;
 
-import dev.rentaltracker.repository.exception.RepositoryException;
+import dev.rentaltracker.domain.OperationFailure;
+import java.io.PrintStream;
 
-public final class UserFacingErrorPresenter {
-    public void show(RepositoryException error) {
-        // TODO: Friendly messages; return safely to main menu.
-        // Avoid printing raw SQL statements or sensitive paths to users.
-        throw new UnsupportedOperationException("TODO: Implement error presentation");
+public record UserFacingErrorPresenter(PrintStream out) {
+    public void show(OperationFailure error) {
+        String message = switch (error.kind()) {
+            case NOT_FOUND -> "Record not found. Refresh the list.";
+            case CONSTRAINT -> "Database constraint: " + error.code();
+            case INVALID_DATA -> "Stored data is invalid. Check the database.";
+            case UNAVAILABLE -> "Database unavailable. Check the file and try again.";
+        };
+        out.println(message);
     }
 }

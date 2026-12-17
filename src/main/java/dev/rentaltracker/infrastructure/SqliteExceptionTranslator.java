@@ -1,6 +1,5 @@
 // OWNER: Database developer (SQLite / Repository)
 // GITLAB ISSUE(S): Implement database connection and exception handling
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
 
 package dev.rentaltracker.infrastructure;
 
@@ -14,7 +13,6 @@ import dev.rentaltracker.repository.exception.RepositoryException;
 
 public final class SqliteExceptionTranslator {
     public RepositoryException translate(SQLException cause, String operation) {
-        // TODO: Map SQLite failure to DatabaseOpenException,
         if(cause instanceof SQLiteException){
             SQLiteException sqliteException = (SQLiteException) cause;
             SQLiteErrorCode code = sqliteException.getResultCode();

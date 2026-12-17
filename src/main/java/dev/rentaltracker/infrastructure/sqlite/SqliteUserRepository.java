@@ -1,6 +1,6 @@
 // OWNER: Database developer (SQLite / Repository)
 // GITLAB ISSUE(S): Implement User and Item repositories
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
+
 
 package dev.rentaltracker.infrastructure.sqlite;
 
@@ -28,7 +28,7 @@ public final class SqliteUserRepository implements UserRepository {
 
     @Override
     public Optional<User> findById(long id) {
-        // TODO: PreparedStatement + correct mapping / typed error handling.
+
         String sql = "SELECT * FROM users WHERE id = ?";
 
         try (PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
@@ -36,14 +36,8 @@ public final class SqliteUserRepository implements UserRepository {
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
 
-                if (resultSet.next()) {
-                    User user = mapUser(resultSet);
-                    return Optional.of(user);
-                }
-
+                return resultSet.next() ? Optional.of(mapUser(resultSet)) : Optional.empty();
             }
-
-            return Optional.empty();
 
         } catch (SQLException e) {
             SqliteExceptionTranslator translator = new SqliteExceptionTranslator();
@@ -60,13 +54,8 @@ public final class SqliteUserRepository implements UserRepository {
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
 
-                if (resultSet.next()) {
-                    User user = mapUser(resultSet);
-                    return Optional.of(user);
-                }
+                return resultSet.next() ? Optional.of(mapUser(resultSet)) : Optional.empty();
             }
-
-            return Optional.empty();
 
         } catch (SQLException e) {
             SqliteExceptionTranslator translator = new SqliteExceptionTranslator();
@@ -76,9 +65,8 @@ public final class SqliteUserRepository implements UserRepository {
 
     @Override
     public Optional<User> findPrimaryOwner() {
-        // TODO: Agree first-run owner identity with Team Lead.
-        Optional<User> owner = findById(1);
-        return  owner;
+
+        return findById(1);
     }
 
     @Override
@@ -115,10 +103,10 @@ public final class SqliteUserRepository implements UserRepository {
 
         try {
             dateTime = LocalDateTime.parse(createdAt.replace(" ", "T"));
-        } catch (DateTimeParseException e) {
-            throw new MappingException("Failed to parse user creation date", e);
+            return new User(userId, username, password, dateTime);
+        } catch (DateTimeParseException | IllegalArgumentException e) {
+            throw new MappingException("Invalid user record", e);
         }
-        User user = new User(userId, username, password, dateTime);
-        return user;
+
     }
 }

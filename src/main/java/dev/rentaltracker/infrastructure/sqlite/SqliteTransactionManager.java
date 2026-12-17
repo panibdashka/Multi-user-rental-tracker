@@ -1,14 +1,29 @@
-// OWNER: Database developer (SQLite / Repository)
-// GITLAB ISSUE(S): Implement Rental repository and transaction support
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
-
 package dev.rentaltracker.infrastructure.sqlite;
 
-/**
- * TODO: Define a transaction boundary that keeps ALL repositories involved in
- * a rental/return operation on the SAME JDBC connection.
- * Do not make separate auto-commit connections for each repository call.
- */
-public final class SqliteTransactionManager {
-    // TODO: Agree a transaction-scoped repository/session API with Team Lead.
+import dev.rentaltracker.repository.Transactions;
+import dev.rentaltracker.infrastructure.SqliteExceptionTranslator;
+import java.sql.*;
+import java.util.function.Supplier;
+
+public record SqliteTransactionManager(Connection connection) implements Transactions {
+    // Reserve the write lock before checking availability or creating the first owner.
+    @Override public <T> T write(Supplier<T> operation) {
+        try (var statement = connection.createStatement()) {
+            statement.execute("BEGIN IMMEDIATE");
+            try {
+                T result = operation.get();
+                statement.execute("COMMIT");
+                return result;
+            } catch (SQLException | RuntimeException | Error failure) {
+                try {
+                    statement.execute("ROLLBACK");
+                } catch (SQLException rollback) {
+                    failure.addSuppressed(rollback);
+                }
+                throw failure;
+            }
+        } catch (SQLException e) {
+            throw new SqliteExceptionTranslator().translate(e, "transaction");
+        }
+    }
 }

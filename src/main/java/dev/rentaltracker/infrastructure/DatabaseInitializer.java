@@ -15,8 +15,11 @@ import java.sql.SQLException;
 
 public final class DatabaseInitializer {
     public void initialize(Connection connection) {
-        //  Apply schema.sql safely on repeated application launches.
-        try (InputStream inputStream = DatabaseInitializer.class.getResourceAsStream("/schema.sql")) {
+        initialize(connection, DatabaseInitializer.class.getResourceAsStream("/schema.sql"));
+    }
+
+    void initialize(Connection connection, InputStream inputStream) {
+        try (inputStream) {
 
             if (inputStream == null) {
                 throw new RepositoryException("schema.sql not found");

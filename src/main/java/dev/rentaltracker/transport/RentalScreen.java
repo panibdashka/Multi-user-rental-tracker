@@ -1,17 +1,41 @@
-// OWNER: CLI developer (Transport)
-// GITLAB ISSUE(S): Implement rental and return screens
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
-
 package dev.rentaltracker.transport;
 
-public final class RentalScreen {
+import dev.rentaltracker.domain.Rental;
+import dev.rentaltracker.domain.User;
+import dev.rentaltracker.service.*;
+
+public record RentalScreen(User owner, ConsoleInput input, Pagination pages,
+                           InventoryService inventory, RentalService rentals) {
     public void showRecordRental() {
-        // TODO: Show available items, select one, ask renter + duration.
-        throw new UnsupportedOperationException("TODO: Implement rent screen");
+        pages.browse("Available items", () -> inventory.available(owner.id()),
+                item -> item.itemName() + " | " + item.costPerDay() + "/day", item -> {
+                    input.showItem(item, owner);
+                    if (input.choose("1) Rent  b) Back: ", "1", "b").equals("b")) return false;
+                    Rental rental = rentals.recordRental(owner.id(), item.itemId(), input.readNonBlank("Renter: "),
+                            input.readPositiveInt("Days: "));
+                    input.out().println("Rental recorded. Due UTC: " + rental.endTime());
+                    return true;
+                });
+    }
+
+    String label(Rental rental) {
+        return inventory.detail(owner.id(), rental.itemId()).itemName() + " | " + rentals.renterName(rental)
+                + " | due UTC " + rental.endTime() + " | " + rental.status();
+    }
+
+    void details(Rental rental) {
+        input.out().println("Rental #" + rental.rentalId() + " | " + label(rental)
+                + " | start UTC " + rental.startTime() + " | returned UTC "
+                + java.util.Objects.toString(rental.returnedAt(), "pending"));
     }
 
     public void showConfirmReturn() {
-        // TODO: Show active rentals sorted by due date, confirm a return.
-        throw new UnsupportedOperationException("TODO: Implement return screen");
+        pages.browse("Active rentals", () -> rentals.listActiveRentalsSortedByDueDate(owner.id()), this::label, rental -> {
+            details(rental);
+            if (input.choose("1) Confirm return  b) Back: ", "1", "b").equals("b")) return false;
+            rentals.confirmReturn(owner.id(), rental.rentalId());
+            input.out().println("Return confirmed.");
+            return true;
+        });
     }
 }

@@ -65,7 +65,7 @@ public final class Pagination {
             boolean hasNext = pageIndex < pages - 1;
             if (hasPrevious) out.println("p) Previous page");
             if (hasNext) out.println("n) Next page");
-            out.println("b) Back to main menu");
+            out.println("b) Back");
             out.print("Choose: ");
 
             String line = readLine();

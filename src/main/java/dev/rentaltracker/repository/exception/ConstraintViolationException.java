@@ -1,6 +1,5 @@
 // OWNER: Database developer (SQLite / Repository)
 // GITLAB ISSUE(S): Implement database connection and exception handling
-// STATUS: TODO SKELETON - NOT IMPLEMENTED. Implement in a feature branch and add tests.
 
 package dev.rentaltracker.repository.exception;
 
@@ -14,4 +13,7 @@ public final class ConstraintViolationException extends RepositoryException {
     }
 
     public ConstraintType getType() { return type; }
+
+    @Override public Kind kind() { return Kind.CONSTRAINT; }
+    @Override public String code() { return type.name(); }
 }

@@ -12,12 +12,13 @@ import dev.rentaltracker.repository.exception.DatabaseOpenException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SQLiteConnectionFactoryTest {
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir;
 
     @Test
     void shouldOpenConnection() throws SQLException {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
 
-        try (Connection connection = factory.open("jdbc:sqlite::memory:")) {
+        try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
             boolean closed = connection.isClosed();
             assertFalse(closed);
         }
@@ -27,7 +28,7 @@ class SQLiteConnectionFactoryTest {
     void shouldEnableForeignKeys() throws SQLException {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
 
-        try (Connection connection = factory.open("jdbc:sqlite::memory:");
+        try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"));
             Statement statement = connection.createStatement();
             ResultSet resultSet = statement.executeQuery("PRAGMA foreign_keys")) {
 
@@ -41,7 +42,7 @@ class SQLiteConnectionFactoryTest {
         SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
 
         for (int i = 0; i < 3; i++) {
-            try (Connection connection = factory.open("jdbc:sqlite::memory:");
+            try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"));
                 Statement statement = connection.createStatement();
                 ResultSet resultSet = statement.executeQuery("PRAGMA foreign_keys")) {
                     
