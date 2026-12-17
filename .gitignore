@@ -26,3 +26,8 @@ replay_pid*
 
 # Maven build output
 target/
+
+# Personal databases and SQLite sidecars
+*.db
+*.db-*
+!data/sample.db
