@@ -1,10 +1,4 @@
-<!-- OWNER: Database developer (SQLite / Repository) | GITLAB ISSUE: Design SQLite schema and ER diagram | STATUS: TODO SKELETON -->
-
-# ER diagram 
-
-Create an ERD for `users`, `listed_items`, `rentals` showing **all columns, types, constraints, and relationships**.
-
-Check the schema against `src/main/resources/schema.sql`. Include primary/foreign keys, constraints, and the decision used to identify the initial owner.
+# SQLite schema
 
 ## users
 | Column     | Data type | Constraints        | 
@@ -70,18 +64,11 @@ erDiagram
         TEXT status "NOT NULL, CHECK active, closed"
     }
 
-    users || .. o{ listed_items : owns
-    users || .. o{ rentals : rent
-    listed_items || .. o{ rentals : rented
+    users ||..o{ listed_items : owns
+    users ||..o{ rentals : rent
+    listed_items ||..o{ rentals : rented
 ```
-to view: [relationships](https://mermaid.live/edit?utm_source=chatgpt.com#pako:eNp1jMtugzAQRX9lNGuMiG1eXmfffWWpsuIpQcI4GhuVlvDvFVGz6CK7-zj3bniJntCgEMKynfOYJzLwxp4YaHXhNtGR_9XE59EN7MJhAACWRJzgfgchIG4wjSmT_xgzhQQG4tecXpBMc3bTAR3qCf3bv2DJY4EDjx5N5oUKDMTBHRa348VivlIgiwYsMvllFZc4RbZo5x0LvLn5PcbwXHNchiuaTzclepRoNlzR6L4rG9m2WspGVfVJqgK_0dRtKWvdtVp2ve7rTu0F_jzuqrJXsuqV1ifdNarumv0XNtxucw)
 
-### User identification
+## Additional invariants
 
-Each account is identified by a unique username.
-Duplicate usernames are not allowed.
-
-### Cost representation
-
-Rental cost is stored as a positive integer
-without currency conversion or monetary calculations.
+User ID 1 is reserved for the owner. Names cannot be empty after trimming. A price is stored as a positive SQLite integer in whole units. Each item has at most one active rental, enforced by a unique index on rentals(item_id) where status is active. The return timestamp is null exactly while active and cannot precede the start. All timestamps are UTC.

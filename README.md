@@ -6,6 +6,8 @@
 
 ## English
 
+Run `mvn -q compile exec:java` from the project root. To select a different database add `-Dexec.args=data/other.db`. The owner is user 1. Enter positive whole units for the daily price. Times are UTC. In item details use `h` for rental history. [Sample database](data/sample.db) · [Demo](docs/DEMO_GUIDE.md) · [Verified coverage](docs/coverage/README.md).
+
 A Java command-line application for renting out your own items. It tracks what you rent out, to whom and until when. Data is stored in SQLite and persists between runs.
 
 kood/Ukraine team project (3 developers). Project 1 is a personal tracker.
@@ -31,7 +33,7 @@ mvn -q exec:java -Dexec.mainClass=dev.rentaltracker.RentalTrackerApplication   #
 |---|---|
 | Schema | `src/main/resources/schema.sql` (applied on every start, safe to re-run) |
 | Seed data | `data/sample-data.sql` (an owner and at least 6 items) |
-| Database file | `data/rental-tracker.db` *(path to be confirmed by the DB developer)* |
+| Database file | `data/rental-tracker.db` |
 
 Foreign keys are enforced on every connection (`PRAGMA foreign_keys = ON`).
 
@@ -120,7 +122,7 @@ The CLI (`UserFacingErrorPresenter`) turns these into plain messages and returns
 
 ### Demo script
 
-1. Delete the local database and start the app. Enter a username.
+1. Start with a new database path as shown in [Demo guide](docs/DEMO_GUIDE.md). Enter a username.
 2. **List an item.**
 3. **View my inventory**: open the item, Delist it, then Relist it.
 4. **Record a rental** to a new renter. The item disappears from the available list.
@@ -142,6 +144,8 @@ More detail: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), [`docs/architecture.md`
 ---
 
 ## Українська
+
+З кореня проєкту виконайте `mvn -q compile exec:java`. Для іншої бази додайте `-Dexec.args=data/other.db`. Власник має ID 1. Ціну за добу вводьте цілим додатним числом. Час указано за UTC. Для перегляду історії оренди відкрийте картку речі та введіть `h`. [Демонстраційна база](data/sample.db) · [Звіт про покриття](docs/coverage/README.md).
 
 Консольний (CLI) застосунок на Java для здавання власних речей в оренду. Він відстежує, що, кому і до якого числа здано. Дані зберігаються в SQLite і не зникають між запусками.
 
@@ -257,7 +261,7 @@ CLI (`UserFacingErrorPresenter`) показує зрозуміле повідо�
 
 ### Сценарій демонстрації
 
-1. Видаліть локальну базу і запустіть застосунок. Введіть username.
+1. Запустіть застосунок із новим файлом бази за [інструкцією](docs/DEMO_GUIDE.md). Введіть ім’я.
 2. **List an item.**
 3. **View my inventory**: відкрийте річ, зробіть Delist, потім Relist.
 4. **Record a rental** новому орендарю. Річ зникає зі списку доступних.

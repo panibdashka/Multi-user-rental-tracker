@@ -1,26 +1,13 @@
-# Architecture notes (draft)
+# Rental Tracker architecture
 
-The assignment specifies five responsibility layers. The exact public interfaces must be agreed with the team before implementation.
+The application entry point owns one JDBC connection per CLI session and injects the same connection into all SQLite adapters. It closes the connection on exit and end of input.
 
-```text
-transport  ---> service  ---> repository  ---> infrastructure (SQLite/JDBC)
-                  |               |
-                  +---- domain ---+
-```
+| Layer | Responsibility |
+|---|---|
+| Domain | Immutable users, items, rentals, value validation and legal status transitions |
+| Service | Owner initialization, inventory, authorization by owner ID, rental timing, transaction boundaries |
+| Repository | Persistence interfaces, transaction contract and exception categories |
+| Infrastructure | SQLite schema, JDBC mapping, prepared statements and atomic writes |
+| Transport | Menu loop, input validation, error presentation, navigation and paged detail views |
 
-- **Transport**: main loop, prompts, item/rental lists and pagination, view navigation. No SQL.
-- **Service**: owner initialization, item state machine, rental rules, timing and atomic workflows. No SQL.
-- **Repository**: CRUD, filtered reads and database error translation into typed exceptions. SQL only here.
-- **Domain**: data structures (`User`, `Item`, `Rental`) and item/rental status definitions.
-- **Infrastructure**: SQLite database file, connection lifecycle and per-connection foreign key enforcement.
-
-## Critical discussion points
-
-1. Specify the state transitions, including `rented -> unlisted` and preserving `unlisted` on return.
-2. Decide how a single owner is identified, since `users` also contains renters.
-3. Define a transaction boundary for creating renters, rental rows and item status changes.
-4. Define repository methods and typed exception categories before work is divided.
-5. Choose a clock/time representation and SQLite storage format.
-6. Determine how to seed and commit a demo database without committing a developer's local data.
-
-Do not treat this draft as a finished design or working application.
+[Contracts](API_CONTRACTS.md) · [Database](ER_DIAGRAM.md) · [Demonstration](DEMO_GUIDE.md)
