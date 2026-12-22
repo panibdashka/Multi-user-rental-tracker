@@ -22,9 +22,14 @@ class MainMenuTest {
         return run(new BufferedReader(new StringReader(input)));
     }
 
+    private static UserFacingErrorPresenter errors(PrintStream out) {
+        return new UserFacingErrorPresenter(out, new dev.rentaltracker.logging.StructuredLogger(
+                new java.io.PrintWriter(java.io.Writer.nullWriter()), java.time.Clock.systemUTC()));
+    }
+
     private String run(BufferedReader in) {
         PrintStream out = new PrintStream(output, true, StandardCharsets.UTF_8);
-        new MainMenu(in, out,
+        new MainMenu(in, out, errors(out),
                 () -> calls.add("list"),
                 () -> calls.add("inventory"),
                 () -> calls.add("rent"),
@@ -38,7 +43,7 @@ class MainMenuTest {
         assertTrue(text.contains("=== Rental tracker ==="));
         assertTrue(text.contains("1) List an item"));
         assertTrue(text.contains("2) View my inventory"));
-        assertTrue(text.contains("3) Record a rental"));
+        assertTrue(text.contains("3) Browse listings"));
         assertTrue(text.contains("4) Confirm a return"));
         assertTrue(text.contains("5) Exit"));
     }
@@ -80,12 +85,20 @@ class MainMenuTest {
     @Test
     void failingActionShowsMessageAndReturnsToMenu() {
         PrintStream out = new PrintStream(output, true, StandardCharsets.UTF_8);
-        new MainMenu(new BufferedReader(new StringReader("1\n2\n5\n")), out,
-                () -> { throw new IllegalStateException("item is rented"); },
+        new MainMenu(new BufferedReader(new StringReader("1\n2\n5\n")), out, errors(out),
+                () -> { throw new IllegalStateException("Cannot relist an item that is rented"); },
                 () -> calls.add("inventory"), () -> {}, () -> {}).run();
         String text = output.toString(StandardCharsets.UTF_8);
-        assertTrue(text.contains("Something went wrong: item is rented"));
+        assertTrue(text.contains("Cannot relist an item that is rented."));
         assertEquals(List.of("inventory"), calls);
+    }
+
+    @Test
+    void inputClosedInsideAScreenIsNotSwallowed() {
+        PrintStream out = new PrintStream(output, true, StandardCharsets.UTF_8);
+        var menu = new MainMenu(new BufferedReader(new StringReader("1\n")), out, errors(out),
+                () -> { throw new java.util.NoSuchElementException("Input closed"); }, () -> {}, () -> {}, () -> {});
+        org.junit.jupiter.api.Assertions.assertThrows(java.util.NoSuchElementException.class, menu::run);
     }
 
     @Test

@@ -15,6 +15,7 @@
         <sqlite.jdbc.version>3.54.1.0</sqlite.jdbc.version>
         <junit.version>5.14.3</junit.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <password4j.version>1.8.4</password4j.version>
     </properties>
 
     <dependencies>
@@ -22,6 +23,18 @@
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
             <version>${sqlite.jdbc.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.password4j</groupId>
+            <artifactId>password4j</artifactId>
+            <version>${password4j.version}</version>
+        </dependency>
+        <!-- Password4j logs through SLF4J; without a provider SLF4J prints a warning into the CLI. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-nop</artifactId>
+            <version>2.0.12</version>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

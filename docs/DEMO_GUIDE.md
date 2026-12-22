@@ -1,27 +1,40 @@
 # Demonstration
 
-From the project root with JDK 17 and Maven 3.9, choose an unused filename for the first run. Keep the same path for the restart.
+## With Docker
 
 ```sh
-mvn -q compile exec:java -Dexec.args=data/walkthrough.db
+docker build -t rental-tracker .
+docker run -it -v rental-demo:/data rental-tracker
 ```
 
-1. Enter Mira as owner. Choose 1, then Camera, Lens included, 35.
-2. Choose 2, 1, 1 to delist. Repeat 2, 1, 1 to relist.
-3. Choose 3, 1, 1, then enter Max and 2. Check the due time.
-4. Choose 4, 1, 1 to confirm return. Exit with 5.
-5. Repeat the launch command. The owner loads automatically. Choose 2, 1, h, 1 to check the closed rental. Enter b, b, 5.
-6. For the delisted return case, rent again, delist while rented, try relisting, then return. Verify that the item stays unlisted until relisted.
-7. Run mvn clean verify and open target/site/jacoco/index.html.
+The first run copies the seeded database onto the volume. Demo logins: meelis / meelis123, liisa / liisa123, siim / siim123.
 
-## Six-item dataset
+1. **Register, log out, log back in.** Choose 2, register `mari` / `mari123`. Choose 5 to exit. Run the same `docker run` again, choose 1 and log in as `mari`.
+2. **List, then rent from a second account.** As `mari` choose 1: `Bike`, `Helmet included`, `7`. Exit. Start again, log in as `liisa`, choose 3: the bike is listed with owner `mari`, and Liisa's own tent and ladder are not. Open the bike, choose 1 (Rent), enter `3`.
+3. **Rejected input.** Still as `liisa`, choose 1 and enter `Lamp`, empty description, `-5`. The screen shows *Cost per day can't be negative.* Choose 3, open an item, Rent, enter `0`: *Rental duration must be at least 1 day.* Exit and read the log:
+   ```sh
+   docker run --rm -v rental-demo:/data busybox tail /data/app.log
+   ```
+   It holds `WARN | validation.failed | op=item.list entity=Item field=cost reason=negative`, and no password anywhere.
+4. **Confirm the return as the owner.** Log in as `mari`, choose 4, open the rental, choose 1. Choose 2, open the bike, `h` shows the closed rental.
+5. **Data survives a restart.** `docker ps -a` shows the stopped container; remove it and rebuild the image if you like (`docker build -t rental-tracker .`). `docker run -it -v rental-demo:/data rental-tracker` still has `mari`, the bike and its history.
+6. **Tests.** `mvn clean verify`, then open `target/site/jacoco/index.html`.
 
-Use a disposable copy to preserve the checked-in sample. On macOS or Linux run
+## Without Docker
+
+Work on a copy so the tracked sample stays unchanged:
 
 ```sh
-db=$(mktemp)
-cp data/sample.db "$db"
-mvn -q compile exec:java -Dexec.args="$db"
+cp data/sample.db data/demo.db
+mvn -q compile exec:java -Dexec.args=data/demo.db
 ```
 
-Choose 2, n, 6 for the kayak. Use b, p, b, 5 to go back and exit. To rebuild an empty sample file, apply src/main/resources/schema.sql and then data/sample-data.sql to a new SQLite database.
+The same steps apply; the log is `data/app.log`.
+
+## Rebuilding the sample database
+
+```sh
+rm data/sample.db
+sqlite3 data/sample.db < src/main/resources/schema.sql
+sqlite3 data/sample.db < data/sample-data.sql
+```

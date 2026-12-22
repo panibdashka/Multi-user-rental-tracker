@@ -15,6 +15,9 @@ public record User(long id, String username, String password, LocalDateTime crea
         return value.strip();
     }
 
+    // The record's default toString would print the password hash.
+    @Override public String toString() { return "User[id=" + id + ", username=" + username + "]"; }
+
     public long getId() { return id; }
     public String getUsername() { return username; }
     public LocalDateTime getCreatedAt() { return createdAt; }

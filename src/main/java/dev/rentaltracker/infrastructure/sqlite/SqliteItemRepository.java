@@ -30,6 +30,10 @@ public final class SqliteItemRepository extends SqliteRows<Item> implements Item
                 owner, limit, offset);
     }
 
+    @Override public List<Item> findAvailableNotOwnedBy(long user) {
+        return query("SELECT * FROM listed_items WHERE status='available' AND owner_id<>? ORDER BY item_id", user);
+    }
+
     @Override public List<Item> findByOwnerAndStatus(long owner, ItemStatus status, int limit, int offset) {
         return query("SELECT * FROM listed_items WHERE owner_id=? AND status=? ORDER BY item_id LIMIT ? OFFSET ?",
                 owner, status.name().toLowerCase(Locale.ROOT), limit, offset);

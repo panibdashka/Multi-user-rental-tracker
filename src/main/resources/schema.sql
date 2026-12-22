@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS users(
     id INTEGER PRIMARY KEY,
     username TEXT UNIQUE NOT NULL CHECK (length(trim(username)) > 0),
-    password TEXT NULL,
+    password TEXT NOT NULL CHECK (length(password) > 0), -- bcrypt hash, never plaintext
     created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 CREATE TABLE IF NOT EXISTS listed_items (

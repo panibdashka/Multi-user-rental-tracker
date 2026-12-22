@@ -1,25 +1,28 @@
 package dev.rentaltracker.transport;
 
 import dev.rentaltracker.domain.Rental;
+import dev.rentaltracker.domain.RentalValidator;
 import dev.rentaltracker.domain.User;
 import dev.rentaltracker.service.*;
 
-public record RentalScreen(User owner, ConsoleInput input, Pagination pages,
+public record RentalScreen(User user, ConsoleInput input, Pagination pages,
                            InventoryService inventory, RentalService rentals) {
-    public void showRecordRental() {
-        pages.browse("Available items", () -> inventory.available(owner.id()),
-                item -> item.itemName() + " | " + item.costPerDay() + "/day", item -> {
-                    input.showItem(item, owner);
+    /** Other users' available items; the logged-in user is always the renter. */
+    public void browse() {
+        pages.browse("Listings", () -> inventory.listings(user.id()),
+                item -> item.itemName() + " | " + item.costPerDay() + "/day | " + rentals.username(item.ownerId()),
+                item -> {
+                    input.showItem(item, rentals.username(item.ownerId()));
                     if (input.choose("1) Rent  b) Back: ", "1", "b").equals("b")) return false;
-                    Rental rental = rentals.recordRental(owner.id(), item.itemId(), input.readNonBlank("Renter: "),
-                            input.readPositiveInt("Days: "));
-                    input.out().println("Rental recorded. Due UTC: " + rental.endTime());
+                    int days = RentalValidator.parseDays(input.read("Days: "));
+                    Rental rental = rentals.rent(user.id(), item.itemId(), days);
+                    input.out().println("Rented " + item.itemName() + ". Due UTC: " + rental.endTime());
                     return true;
                 });
     }
 
     String label(Rental rental) {
-        return inventory.detail(owner.id(), rental.itemId()).itemName() + " | " + rentals.renterName(rental)
+        return inventory.owned(user.id(), rental.itemId()).itemName() + " | " + rentals.username(rental.renterId())
                 + " | due UTC " + rental.endTime() + " | " + rental.status();
     }
 
@@ -30,10 +33,10 @@ public record RentalScreen(User owner, ConsoleInput input, Pagination pages,
     }
 
     public void showConfirmReturn() {
-        pages.browse("Active rentals", () -> rentals.listActiveRentalsSortedByDueDate(owner.id()), this::label, rental -> {
+        pages.browse("Active rentals", () -> rentals.listActiveRentalsSortedByDueDate(user.id()), this::label, rental -> {
             details(rental);
             if (input.choose("1) Confirm return  b) Back: ", "1", "b").equals("b")) return false;
-            rentals.confirmReturn(owner.id(), rental.rentalId());
+            rentals.confirmReturn(user.id(), rental.rentalId());
             input.out().println("Return confirmed.");
             return true;
         });

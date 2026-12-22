@@ -10,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RepositoryIntegrationTest extends DatabaseTest {
     @Test void storesFiltersAndPreservesHistory() throws Exception {
-        var owner = users.create("Alex");
-        assertEquals(owner, users.findPrimaryOwner().orElseThrow());
-        var renter = users.create("O'Neil");
+        var owner = user("Alex");
+        assertEquals(owner, users.findById(1).orElseThrow());
+        var renter = user("O'Neil");
         assertEquals(renter, users.findByUsername("O'Neil").orElseThrow());
         var item = items.create(1, "Skis", null, BigDecimal.TEN);
         assertEquals(item, items.findById(1).orElseThrow());
@@ -20,6 +20,8 @@ class RepositoryIntegrationTest extends DatabaseTest {
         assertEquals("Boots", items.findByOwner(1, 1, 1).get(0).itemName());
         items.updateStatus(1, ItemStatus.RENTED);
         assertEquals(1, items.findByOwnerAndStatus(1, ItemStatus.AVAILABLE, 5, 0).size());
+        assertEquals("Boots", items.findAvailableNotOwnedBy(2).get(0).itemName());
+        assertTrue(items.findAvailableNotOwnedBy(1).isEmpty());
         var start = LocalDateTime.now();
         var rental = rentals.create(1, 2, start, start.plusDays(1));
         assertEquals(rental, rentals.findById(1).orElseThrow());
@@ -34,7 +36,7 @@ class RepositoryIntegrationTest extends DatabaseTest {
     }
 
     @Test void rejectsMalformedRows() throws Exception {
-        users.create("Alex");
+        user("Alex");
         items.create(1, "Skis", null, BigDecimal.ONE);
         try (var s = db.createStatement()) {
             s.execute("UPDATE users SET created_at='invalid'");
@@ -49,6 +51,6 @@ class RepositoryIntegrationTest extends DatabaseTest {
         assertThrows(RepositoryException.class, () -> users.findById(1));
         assertThrows(RepositoryException.class, () -> users.findByUsername("Alex"));
         assertThrows(RepositoryException.class, () -> items.findById(1));
-        assertThrows(RepositoryException.class, () -> tx.write(() -> users.create("Alex")));
+        assertThrows(RepositoryException.class, () -> tx.write(() -> user("Alex")));
     }
 }

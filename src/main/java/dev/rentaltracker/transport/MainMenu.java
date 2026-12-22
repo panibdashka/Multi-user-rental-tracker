@@ -1,6 +1,5 @@
 package dev.rentaltracker.transport;
 
-import dev.rentaltracker.domain.OperationFailure;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -9,18 +8,20 @@ import java.io.PrintStream;
 public final class MainMenu {
     private final BufferedReader in;
     private final PrintStream out;
+    private final UserFacingErrorPresenter errors;
     private final Runnable listItem;
     private final Runnable viewInventory;
-    private final Runnable recordRental;
+    private final Runnable browseListings;
     private final Runnable confirmReturn;
 
-    public MainMenu(BufferedReader in, PrintStream out, Runnable listItem, Runnable viewInventory,
-                    Runnable recordRental, Runnable confirmReturn) {
+    public MainMenu(BufferedReader in, PrintStream out, UserFacingErrorPresenter errors, Runnable listItem,
+                    Runnable viewInventory, Runnable browseListings, Runnable confirmReturn) {
         this.in = in;
         this.out = out;
+        this.errors = errors;
         this.listItem = listItem;
         this.viewInventory = viewInventory;
-        this.recordRental = recordRental;
+        this.browseListings = browseListings;
         this.confirmReturn = confirmReturn;
     }
 
@@ -31,10 +32,10 @@ public final class MainMenu {
             out.println("=== Rental tracker ===");
             out.println("1) List an item");
             out.println("2) View my inventory");
-            out.println("3) Record a rental");
+            out.println("3) Browse listings");
             out.println("4) Confirm a return");
             out.println("5) Exit");
-            out.print("Choose an option: ");
+            out.print("> ");
 
             String line = readLine();
             if (line == null) { // input closed (Ctrl+D): treat as Exit instead of looping forever
@@ -43,10 +44,10 @@ public final class MainMenu {
                 return;
             }
             switch (line.trim()) {
-                case "1" -> runSafely(listItem);
-                case "2" -> runSafely(viewInventory);
-                case "3" -> runSafely(recordRental);
-                case "4" -> runSafely(confirmReturn);
+                case "1" -> runSafely("item.list", listItem);
+                case "2" -> runSafely("inventory.view", viewInventory);
+                case "3" -> runSafely("listings.browse", browseListings);
+                case "4" -> runSafely("rental.return", confirmReturn);
                 case "5" -> {
                     out.println("Goodbye!");
                     return;
@@ -65,13 +66,10 @@ public final class MainMenu {
     }
 
     // A failing screen must not close the app: show a message and go back to the menu.
-    private void runSafely(Runnable action) {
-        try {
+    private void runSafely(String op, Runnable action) {
+        errors.attempt(op, () -> {
             action.run();
-        } catch (OperationFailure e) {
-            new UserFacingErrorPresenter(out).show(e);
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            out.println("Something went wrong: " + e.getMessage());
-        }
+            return null;
+        });
     }
 }

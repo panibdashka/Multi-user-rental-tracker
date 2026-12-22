@@ -2,9 +2,7 @@ package dev.rentaltracker.transport;
 
 import java.io.*;
 import java.util.NoSuchElementException;
-import java.math.BigDecimal;
 import dev.rentaltracker.domain.Item;
-import dev.rentaltracker.domain.User;
 
 public record ConsoleInput(BufferedReader in, PrintStream out) {
     public String read(String prompt) {
@@ -18,44 +16,10 @@ public record ConsoleInput(BufferedReader in, PrintStream out) {
         }
     }
 
-    public String readNonBlank(String prompt) {
-        while (true) {
-            String value = read(prompt);
-            if (!value.isBlank()) return value;
-            out.println("A value is required.");
-        }
-    }
-
-    public int readPositiveInt(String prompt) {
-        while (true) {
-            try {
-                int value = Integer.parseInt(read(prompt));
-                if (value > 0) return value;
-            } catch (NumberFormatException ignored) {
-                // Retry the same field for invalid text and overflow.
-            }
-            out.println("Enter a positive integer.");
-        }
-    }
-
-    void showItem(Item item, User owner) {
+    void showItem(Item item, String ownerName) {
         out.printf("#%d %s%nDescription: %s%nCost per day: %s%nStatus: %s%nOwner: %s%nListed UTC: %s%n",
                 item.itemId(), item.itemName(), java.util.Objects.toString(item.description(), ""),
-                item.costPerDay(), item.status(), owner.username(), item.createdAt());
-    }
-
-    BigDecimal price() {
-        while (true) {
-            String text = read("Daily price (whole units): ");
-            if (text.matches("[0-9]{1,19}")) {
-                try {
-                    return BigDecimal.valueOf(Item.price(new BigDecimal(text)));
-                } catch (IllegalArgumentException ignored) {
-                    // Zero or out of range.
-                }
-            }
-            out.println("Invalid daily price.");
-        }
+                item.costPerDay(), item.status(), ownerName, item.createdAt());
     }
 
     String choose(String prompt, String... choices) {
