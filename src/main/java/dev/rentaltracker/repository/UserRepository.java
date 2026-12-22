@@ -9,6 +9,5 @@ import java.util.Optional;
 public interface UserRepository {
     Optional<User> findById(long id);
     Optional<User> findByUsername(String username);
-    Optional<User> findPrimaryOwner();
-    User create(String username);
+    User create(String username, String passwordHash);
 }

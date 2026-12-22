@@ -64,18 +64,13 @@ public final class SqliteUserRepository implements UserRepository {
     }
 
     @Override
-    public Optional<User> findPrimaryOwner() {
+    public User create(String username, String passwordHash) {
 
-        return findById(1);
-    }
-
-    @Override
-    public User create(String username) {
-
-        String sql = "INSERT INTO users(username) VALUES (?) RETURNING *";
+        String sql = "INSERT INTO users(username, password) VALUES (?, ?) RETURNING *";
 
         try (PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setString(1, username);
+            preparedStatement.setString(2, passwordHash);
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
 

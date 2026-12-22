@@ -23,7 +23,7 @@ class FailurePathsTest extends DatabaseTest {
         try (var s = db.createStatement()) {
             s.execute("CREATE TRIGGER skip BEFORE INSERT ON users BEGIN SELECT RAISE(IGNORE); END");
         }
-        assertThrows(RepositoryException.class, () -> users.create("guest"));
+        assertThrows(RepositoryException.class, () -> user("guest"));
         assertEquals("0", scalar("SELECT count(*) FROM users"));
     }
 
@@ -31,7 +31,7 @@ class FailurePathsTest extends DatabaseTest {
         try (var s = db.createStatement()) {
             s.execute("CREATE TRIGGER abort_write BEFORE INSERT ON users BEGIN SELECT RAISE(ROLLBACK,'stop'); END");
         }
-        var error = assertThrows(RepositoryException.class, () -> tx.write(() -> users.create("guest")));
+        var error = assertThrows(RepositoryException.class, () -> tx.write(() -> user("guest")));
         assertInstanceOf(SQLException.class, error.getCause());
         assertInstanceOf(SQLException.class, error.getSuppressed()[0]);
         assertEquals("0", scalar("SELECT count(*) FROM users"));

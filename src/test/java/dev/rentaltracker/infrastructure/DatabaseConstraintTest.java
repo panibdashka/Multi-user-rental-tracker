@@ -10,25 +10,30 @@ import org.junit.jupiter.api.Test;
 
 class DatabaseConstraintTest extends DatabaseTest {
     @Test void usernameUnique() {
-        users.create("owner");
-        assertEquals(UNIQUE, assertThrows(ConstraintViolationException.class, () -> users.create("owner")).getType());
+        user("owner");
+        assertEquals(UNIQUE, assertThrows(ConstraintViolationException.class, () -> user("owner")).getType());
+    }
+
+    @Test void passwordRequired() {
+        assertEquals(NOT_NULL, assertThrows(ConstraintViolationException.class,
+                () -> users.create("owner", null)).getType());
     }
 
     @Test void rentalNeedsAnItem() {
         var now = LocalDateTime.now();
-        users.create("owner");
+        user("owner");
         assertEquals(FOREIGN_KEY, assertThrows(ConstraintViolationException.class,
                 () -> rentals.create(99, 1, now, now.plusDays(1))).getType());
     }
 
     @Test void nameRequired() {
-        users.create("owner");
+        user("owner");
         assertEquals(NOT_NULL, assertThrows(ConstraintViolationException.class,
                 () -> items.create(1, null, null, BigDecimal.ONE)).getType());
     }
 
     @Test void statusesChecked() throws Exception {
-        users.create("owner");
+        user("owner");
         items.create(1, "Tent", null, BigDecimal.ONE);
         try (var s = db.createStatement()) {
             for (String sql : new String[]{"UPDATE listed_items SET status='sold'",
@@ -41,7 +46,7 @@ class DatabaseConstraintTest extends DatabaseTest {
     }
 
     @Test void invalidStoredStatusPropagatesThroughRepository() throws Exception {
-        users.create("owner");
+        user("owner");
         items.create(1, "Tent", null, BigDecimal.ONE);
         // The public API only accepts valid enum values. Simulate a bad database-side write.
         try (var s = db.createStatement()) {

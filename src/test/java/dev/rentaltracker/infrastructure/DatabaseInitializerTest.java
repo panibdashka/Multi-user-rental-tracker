@@ -66,7 +66,7 @@ public class DatabaseInitializerTest {
             initializer.initialize(connection);
             
             try(Statement statement = connection.createStatement()){
-                statement.executeUpdate("INSERT INTO users (username) VALUES ('Alex')");
+                statement.executeUpdate("INSERT INTO users (username, password) VALUES ('Alex', 'hash')");
             }
 
             initializer.initialize(connection);
@@ -121,7 +121,7 @@ public class DatabaseInitializerTest {
             initializer.initialize(connection);
 
             try(Statement statement = connection.createStatement()){
-                int a = statement.executeUpdate("INSERT INTO users (username) VALUES ('Alex')");
+                int a = statement.executeUpdate("INSERT INTO users (username, password) VALUES ('Alex', 'hash')");
                 assertEquals(1, a);
             }
 

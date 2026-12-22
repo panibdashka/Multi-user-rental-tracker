@@ -13,6 +13,7 @@ public interface ItemRepository {
     Optional<Item> findById(long itemId);
     Item create(long ownerId, String name, String description, BigDecimal costPerDay);
     List<Item> findByOwner(long ownerId, int limit, int offset);
+    List<Item> findAvailableNotOwnedBy(long userId);
     List<Item> findByOwnerAndStatus(long ownerId, ItemStatus status, int limit, int offset);
     void updateStatus(long itemId, ItemStatus status);
 }

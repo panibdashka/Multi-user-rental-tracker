@@ -31,7 +31,7 @@ public class SqliteUserRepositoryTest {
 
             try (Statement statement = connection.createStatement()) {
                 statement.executeUpdate(
-                        "INSERT INTO users (id, username, created_at) VALUES (1, 'Alex', '2026-12-11 12:00')");
+                        "INSERT INTO users (id, username, password, created_at) VALUES (1, 'Alex', 'hash', '2026-12-11 12:00')");
             }
 
             SqliteUserRepository repository = new SqliteUserRepository(connection);
@@ -58,7 +58,7 @@ public class SqliteUserRepositoryTest {
 
             try (Statement statement = connection.createStatement()) {
                 statement.executeUpdate(
-                        "INSERT INTO users (id, username, created_at) VALUES (1, 'Alex', '2026-12-11 12:00')");
+                        "INSERT INTO users (id, username, password, created_at) VALUES (1, 'Alex', 'hash', '2026-12-11 12:00')");
             }
 
             SqliteUserRepository repository = new SqliteUserRepository(connection);
@@ -79,9 +79,9 @@ public class SqliteUserRepositoryTest {
 
             try (Statement statement = connection.createStatement()) {
                 statement.executeUpdate(
-                        "INSERT INTO users (id, username, created_at) VALUES (1, 'Alex', '2026-12-11 12:00')");
+                        "INSERT INTO users (id, username, password, created_at) VALUES (1, 'Alex', 'hash', '2026-12-11 12:00')");
                 statement.executeUpdate(
-                        "INSERT INTO users (id, username, created_at) VALUES (2, 'Max', '2026-12-11 13:00')");
+                        "INSERT INTO users (id, username, password, created_at) VALUES (2, 'Max', 'hash', '2026-12-11 13:00')");
             }
 
             SqliteUserRepository repository = new SqliteUserRepository(connection);
@@ -106,7 +106,7 @@ public class SqliteUserRepositoryTest {
 
             try (Statement statement = connection.createStatement()) {
                 statement.executeUpdate(
-                        "INSERT INTO users (id, username, created_at) VALUES (1, 'Alex', '2026-12-11 12:00')");
+                        "INSERT INTO users (id, username, password, created_at) VALUES (1, 'Alex', 'hash', '2026-12-11 12:00')");
             }
 
             SqliteUserRepository repository = new SqliteUserRepository(connection);
@@ -118,30 +118,12 @@ public class SqliteUserRepositoryTest {
 
 
     @Test
-    void shouldFindPrimaryOwner() throws SQLException {
-
-        SQLiteConnectionFactory factory = new SQLiteConnectionFactory();
-        DatabaseInitializer initializer = new DatabaseInitializer();
-
-        try (Connection connection = factory.open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
-            initializer.initialize(connection);
-
-            try (Statement statement = connection.createStatement()) {
-                statement.executeUpdate(
-                        "INSERT INTO users (id, username, created_at) VALUES (1, 'Alex', '2026-12-11 12:00')");
-                statement.executeUpdate(
-                        "INSERT INTO users (id, username, created_at) VALUES (2, 'Max', '2026-12-11 13:00')");
-            }
-
-            SqliteUserRepository repository = new SqliteUserRepository(connection);
-
-            Optional<User> result = repository.findPrimaryOwner();
-            assertTrue(result.isPresent());
-
-            User owner = result.get();
-            assertEquals(1, owner.getId());
-            assertEquals("Alex", owner.getUsername());
-            assertEquals(LocalDateTime.of(2026, 12, 11, 12, 0), owner.getCreatedAt());
+    void shouldStoreGivenHashOnCreate() throws SQLException {
+        try (Connection connection = new SQLiteConnectionFactory().open("jdbc:sqlite:" + tempDir.resolve("test.db"))) {
+            new DatabaseInitializer().initialize(connection);
+            User created = new SqliteUserRepository(connection).create("Alex", "$2b$04$hash");
+            assertEquals("Alex", created.getUsername());
+            assertEquals("$2b$04$hash", created.password());
         }
     }
 }
