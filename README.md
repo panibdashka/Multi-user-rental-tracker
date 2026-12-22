@@ -6,90 +6,113 @@
 
 ## English
 
-Run `mvn -q compile exec:java` from the project root. To select a different database add `-Dexec.args=data/other.db`. The owner is user 1. Enter positive whole units for the daily price. Times are UTC. In item details use `h` for rental history. [Sample database](data/sample.db) · [Demo](docs/DEMO_GUIDE.md) · [Verified coverage](docs/coverage/README.md).
+A shared Java command-line rental tracker for a group that uses one machine: a tool library, a maker space, an office supply room. Everyone registers, lists what they lend and rents what other people listed. Data is stored in SQLite and persists between runs; every action is written to a structured log.
 
-A Java command-line application for renting out your own items. It tracks what you rent out, to whom and until when. Data is stored in SQLite and persists between runs.
+kood/Ukraine team project (3 developers). Project 2 takes the single-user tracker multi-user.
 
-kood/Ukraine team project (3 developers). Project 1 is a personal tracker.
+[Sample database](data/sample.db) · [Demo](docs/DEMO_GUIDE.md) · [ER diagram](docs/ER_DIAGRAM.md) · [Coverage](docs/coverage/README.md)
 
+### Run with Docker
 
-### Requirements
-
-- Java 17+ (JDK)
-- Maven 3.9+
-
-No separate SQLite install is needed. The JDBC driver (`org.xerial:sqlite-jdbc`) is pulled in by Maven.
-
-### Build and run
+Only Docker is needed.
 
 ```bash
-mvn clean compile                                                  # build
-mvn -q exec:java -Dexec.mainClass=dev.rentaltracker.RentalTrackerApplication   # run
+docker build -t rental-tracker .
+docker run -it -v rental-data:/data rental-tracker
 ```
 
-### Database and sample data
+The database (`/data/rental-tracker.db`) and the log (`/data/app.log`) live on the `rental-data` volume, not inside the container, so stopping, rebuilding or upgrading the container keeps them. On the first start with an empty volume the app copies in the seeded demo database. To read the log: `docker run --rm -v rental-data:/data busybox cat /data/app.log`.
 
-| What | Where |
-|---|---|
-| Schema | `src/main/resources/schema.sql` (applied on every start, safe to re-run) |
-| Seed data | `data/sample-data.sql` (an owner and at least 6 items) |
-| Database file | `data/rental-tracker.db` |
+### Run with Java
 
-Foreign keys are enforced on every connection (`PRAGMA foreign_keys = ON`).
+Java 17+ and Maven 3.9+. SQLite needs no install; Maven pulls the JDBC driver.
 
-**Tables**
+```bash
+mvn -q compile exec:java                                # data/rental-tracker.db, log in data/app.log
+mvn -q compile exec:java -Dexec.args=data/other.db      # another database file
+```
 
-| Table | Fields | Notes |
+### Demo accounts
+
+`data/sample.db` holds three users and seven listed items. To try it without changing the tracked file, copy it first: `cp data/sample.db data/demo.db` and run with `-Dexec.args=data/demo.db`.
+
+| Username | Password | Lists |
 |---|---|---|
-| `users` | id, username, password, created_at | `username` is UNIQUE; `password` is NULL in project 1; holds both the owner and the renters |
-| `listed_items` | item_id, owner_id, item_name, description, cost_per_day, status, created_at | `status` ∈ `available`, `rented`, `unlisted` |
-| `rentals` | rental_id, item_id, renter_id, start_time, end_time, returned_at, status | `status` ∈ `active`, `closed`; `end_time = start_time + days`; `returned_at` is NULL until returned |
+| meelis | meelis123 | Pressure washer, Circular saw, Kayak |
+| liisa | liisa123 | Tent (4-person), Ladder |
+| siim | siim123 | Drill, Projector |
 
-Rows are never deleted. Items are removed by changing their status, and rentals stay in the history.
-
-### Tests and coverage
-
-```bash
-mvn test            # run tests
-mvn clean verify    # run tests and build the JaCoCo report
-```
-
-The coverage report is written to `target/site/jacoco/index.html`. The target is 100% coverage for all code, including the CLI. CLI tests feed scripted input and capture console output instead of using a real keyboard.
+These passwords exist only for the demo; the database stores bcrypt hashes.
 
 ### Using the app
 
-On first launch the app asks for your username and saves the account. On later launches it loads the account and doesn't ask again.
+```
+=== Rental tracker ===
+Do you have an account?
+1) Log in
+2) Register
+```
+
+**Register** asks for a username and a password. A taken username is refused with a readable message. **Log in** refuses a wrong username or password with one message, so it does not reveal which accounts exist. After login the app knows who you are: you never type names again.
 
 ```
 === Rental tracker ===
 1) List an item
 2) View my inventory
-3) Record a rental
+3) Browse listings
 4) Confirm a return
 5) Exit
 ```
 
-- **List an item**: enter name, description and cost per day. The item becomes `available`.
-- **View my inventory**: all your items with their status, including `unlisted` ones. Open an item to see its description, cost, status, owner and listed date, and to **Delist** or **Relist** it.
-- **Record a rental**: lists available items with their price per day. Pick one, then enter the renter's name and the number of days. A new renter is created automatically.
-- **Confirm a return**: lists active rentals sorted by return date. Open one to see the item, renter, start, end and status, then confirm the return.
-- **Exit**: closes the database connection and ends the process.
+- **List an item**: name, description, cost per day. The item is yours and starts `available`.
+- **View my inventory**: your items with status. Open one to Delist or Relist it, or `h` for its rental history.
+- **Browse listings**: every available item that is not yours, with price and owner. Open one, choose Rent and enter the days. You become the renter and the item becomes `rented`.
+- **Confirm a return**: active rentals of your items, sorted by due date.
+- **Exit**: logs you out and closes the app. The next launch starts at the login prompt.
 
-Every action returns to the main menu. Invalid input shows a message and asks again instead of crashing.
+Lists show 5 entries per page with `n` (next) and `p` (previous) when there are more, and `b` to go back. Prices are whole units per day. Times are UTC.
 
-**Lists** show at most 5 entries per page. *Next* and *Previous* appear only when there is such a page. Type a number to open the detail view. *Back to list* returns to the same page, and *Back* returns to the main menu.
+### Rules
 
-### Item status rules
+| Action | Who | From | To |
+|---|---|---|---|
+| List an item | anyone logged in | — | `available` |
+| Rent | anyone except the owner | `available` | `rented` |
+| Confirm return | owner | `rented` | `available` (stays `unlisted` if delisted during the rental) |
+| Delist | owner | `available` or `rented` | `unlisted` |
+| Relist | owner | `unlisted` | `available`, only after the item is returned |
 
-| Action | From | To |
+**Ownership** is checked in the service layer (`InventoryService.owned`): it loads the item and compares its `owner_id` with the logged-in user before any delist, relist, return or history view, whatever the menu offered. Renting runs the opposite check in `RentalValidator`: the item must exist and must not be yours. The listings query also leaves your items out, but the service does not rely on that.
+
+**Passwords** are hashed with bcrypt (Password4j, cost 12) before they are stored. The hash carries its own random salt and cost; login recomputes it from the typed password. Plaintext is never stored or logged.
+
+### Validation and errors
+
+Every field is checked by one validator per entity before it reaches the repository: `UserValidator`, `ItemValidator`, `RentalValidator`. Screens hand raw input to them and check nothing themselves. Rejected: blank or whitespace-only fields, a negative or zero cost, a duration under one day, renting a missing item or your own.
+
+`UserFacingErrorPresenter` decides what the user sees and what goes to the log:
+
+| Failure | User sees | Log |
 |---|---|---|
-| List an item | — | `available` |
-| Record a rental | `available` | `rented` |
-| Confirm return | `rented` | `available` (stays `unlisted` if it was delisted during the rental) |
-| Delist | `available` or `rented` | `unlisted` |
-| Relist | `unlisted` | `available`, only if there is no active rental |
+| Invalid input | the validator's sentence, e.g. *Rental duration must be at least 1 day.* | `WARN validation.failed` entity, field, reason |
+| Login refused / not your item | *Wrong username or password.* / *You can only change items you own.* | `WARN access.denied` reason, user and item IDs |
+| Blocked status change | *Cannot relist an item that is still out on rental.* | `WARN rule.rejected` |
+| Database error (constraint, missing or malformed row) | a short sentence, never SQL or a SQLite code | `ERROR db.query` op, error, code, detail, cause |
+| Anything unexpected | *Something went wrong. Nothing was changed.* | `ERROR unexpected` exception class and message |
 
-These rules are checked in the Service layer, not only by database constraints. If Relist is blocked, the CLI shows the reason.
+All of these are recoverable: the app returns to the menu. A database that cannot be opened at startup is not: it is logged as `ERROR db.open` and the app exits. The connection is closed on every exit path, including a failed startup.
+
+### Log
+
+`app.log` sits next to the database file. One entry per line:
+
+```
+2026-03-15T02:14:08Z | INFO  | rental.created    | rental_id=42 item_id=7 renter_id=3
+2026-03-15T02:14:33Z | WARN  | validation.failed | op=item.list entity=Item field=cost reason=negative
+2026-03-15T02:14:38Z | ERROR | db.query          | op=rental.return error=constraint_violation code=CHECK detail=...
+```
+
+Events: `db.opened`, `db.closed`, `user.registered`, `user.login`, `user.logout`, `item.listed`, `item.delisted`, `item.relisted`, `rental.created`, `return.confirmed`, plus the failures above. Passwords and hashes are never logged. User-typed values have whitespace, `|` and `=` replaced, so one entry cannot pose as another.
 
 ### Architecture
 
@@ -97,185 +120,128 @@ These rules are checked in the Service layer, not only by database constraints. 
 transport ──> service ──> repository ──> infrastructure (SQLite / JDBC)
                  │             │
                  └── domain ───┘
+logging: used by every layer       Dockerfile + /data volume: outside the app
 ```
 
 | Layer | Package | Responsibility |
 |---|---|---|
-| Transport | `transport` | Menu, prompts, pagination, screens. Uses Service only through interfaces. No SQL and no business decisions. |
-| Service | `service` | Account setup, item state machine, rental rules, transactions |
-| Repository | `repository` | CRUD and filtered reads. All SQL lives here. Turns database errors into typed exceptions. |
-| Domain | `domain` | `User`, `Item`, `Rental` and their status enums |
-| Infrastructure | `infrastructure` | Connection to the SQLite file, schema initialisation |
+| Transport | `transport` | Login screen, menu, pagination, screens, error presentation |
+| Service | `service` | Accounts, ownership checks, state changes, rentals, transactions, `PasswordHasher` interface |
+| Repository | `repository` | Persistence interfaces and typed exceptions |
+| Domain | `domain` | `User`, `Item`, `Rental`, status rules, validators |
+| Infrastructure | `infrastructure` | SQLite connection, schema, SQL, `BcryptPasswordHasher` |
+| Logging | `logging` | `StructuredLogger` |
 
-### Error handling
+Tables (full diagram in [ER_DIAGRAM.md](docs/ER_DIAGRAM.md)): `users` (username UNIQUE, password = bcrypt hash), `listed_items` (owner_id → users), `rentals` (item_id → listed_items, renter_id → users, at most one active rental per item). Rows are never deleted.
 
-The Repository catches every database error and rethrows it as a typed exception (`repository.exception`):
+### Tests and coverage
 
-| Exception | When |
-|---|---|
-| `DatabaseOpenException` | The database file can't be opened (missing file, wrong path, no permission) |
-| `ConstraintViolationException` | A NOT NULL, UNIQUE, CHECK or foreign key rule is broken |
-| `RecordNotFoundException` | A query expected a row and got none |
-| `MappingException` | A row can't be turned into an object (wrong type or unexpected NULL) |
+```bash
+mvn test            # run tests
+mvn clean verify    # tests + JaCoCo report in target/site/jacoco/index.html
+```
 
-The CLI (`UserFacingErrorPresenter`) turns these into plain messages and returns to the menu. If the database can't be opened at startup, the user sees a clear message instead of a stack trace.
-
-### Demo script
-
-1. Start with a new database path as shown in [Demo guide](docs/DEMO_GUIDE.md). Enter a username.
-2. **List an item.**
-3. **View my inventory**: open the item, Delist it, then Relist it.
-4. **Record a rental** to a new renter. The item disappears from the available list.
-5. Try to Relist a delisted item that is still rented. The reason is shown.
-6. **Confirm a return.**
-7. **Exit** and start again. The username isn't asked again and the data is still there.
-8. Run `mvn clean verify` and open the JaCoCo report.
-
-More detail: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), [`docs/architecture.md`](docs/architecture.md), [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md).
+Each test uses its own SQLite file, sets up a known state, runs one operation and checks the database directly. CLI tests drive the real app with scripted input and read the log file it writes. The saved report is in [docs/coverage](docs/coverage/README.md).
 
 ### Team
 
 | Role | Area |
 |---|---|
 | Developer 1 | Database and Repository: schema, ERD, SQLite connection, repositories, seed data |
-| Developer 2 | CLI / Transport: menu, pagination, screens, input validation, CLI tests, README |
-| Developer 3 | Service and Domain: business logic, state machine |
+| Developer 2 | CLI / Transport: login screen, menu, pagination, screens, error presentation, CLI tests, README |
+| Developer 3 | Service and Domain: accounts, ownership, validation, state machine |
 
 ---
 
 ## Українська
 
-З кореня проєкту виконайте `mvn -q compile exec:java`. Для іншої бази додайте `-Dexec.args=data/other.db`. Власник має ID 1. Ціну за добу вводьте цілим додатним числом. Час указано за UTC. Для перегляду історії оренди відкрийте картку речі та введіть `h`. [Демонстраційна база](data/sample.db) · [Звіт про покриття](docs/coverage/README.md).
+Спільний консольний (CLI) застосунок на Java для оренди речей у групі, яка користується одним комп'ютером: бібліотека інструментів, мейкерспейс, офісний склад. Кожен реєструється, виставляє свої речі й орендує те, що виставили інші. Дані зберігаються в SQLite і не зникають між запусками; кожна дія записується в структурований лог.
 
-Консольний (CLI) застосунок на Java для здавання власних речей в оренду. Він відстежує, що, кому і до якого числа здано. Дані зберігаються в SQLite і не зникають між запусками.
+Командний проєкт kood/Ukraine (3 розробники). Проєкт 2 робить трекер багатокористувацьким.
 
-Командний проєкт kood/Ukraine (3 розробники). Проєкт 1 — особистий трекер. 
+[Демонстраційна база](data/sample.db) · [Демо](docs/DEMO_GUIDE.md) · [ER-діаграма](docs/ER_DIAGRAM.md) · [Покриття](docs/coverage/README.md)
 
+### Запуск через Docker
 
-### Вимоги
-
-- Java 17+ (JDK)
-- Maven 3.9+
-
-Окремо встановлювати SQLite не потрібно: JDBC-драйвер (`org.xerial:sqlite-jdbc`) підтягує Maven.
-
-### Збирання і запуск
+Потрібен лише Docker.
 
 ```bash
-mvn clean compile                                                  # збирання
-mvn -q exec:java -Dexec.mainClass=dev.rentaltracker.RentalTrackerApplication   # запуск
+docker build -t rental-tracker .
+docker run -it -v rental-data:/data rental-tracker
 ```
 
-### База даних і тестові дані
+База (`/data/rental-tracker.db`) і лог (`/data/app.log`) лежать на томі `rental-data`, а не всередині контейнера, тож зупинка, перезбирання чи оновлення контейнера їх не стирає. Під час першого запуску з порожнім томом застосунок копіює демонстраційну базу. Прочитати лог: `docker run --rm -v rental-data:/data busybox cat /data/app.log`.
 
-| Що | Де |
-|---|---|
-| Схема | `src/main/resources/schema.sql` (застосовується при кожному запуску, повторний запуск безпечний) |
-| Тестові дані | `data/sample-data.sql` (власник і щонайменше 6 речей) |
-| Файл бази | `data/rental-tracker.db` |
+### Запуск через Java
 
-Зовнішні ключі ввімкнені на кожному з'єднанні (`PRAGMA foreign_keys = ON`).
+Java 17+ і Maven 3.9+. SQLite встановлювати не треба: драйвер підтягує Maven.
 
-**Таблиці**
+```bash
+mvn -q compile exec:java                                # data/rental-tracker.db, лог у data/app.log
+mvn -q compile exec:java -Dexec.args=data/other.db      # інший файл бази
+```
 
-| Таблиця | Поля | Примітки |
+### Демо-акаунти
+
+У `data/sample.db` три користувачі й сім речей. Щоб не змінювати файл у репозиторії, спершу скопіюйте його: `cp data/sample.db data/demo.db` і запускайте з `-Dexec.args=data/demo.db`.
+
+| Username | Пароль | Речі |
 |---|---|---|
-| `users` | id, username, password, created_at | `username` UNIQUE; `password` = NULL у проєкті 1; тут і власник, і орендарі |
-| `listed_items` | item_id, owner_id, item_name, description, cost_per_day, status, created_at | `status` ∈ `available`, `rented`, `unlisted` |
-| `rentals` | rental_id, item_id, renter_id, start_time, end_time, returned_at, status | `status` ∈ `active`, `closed`; `end_time = start_time + дні`; `returned_at` = NULL до повернення |
+| meelis | meelis123 | Pressure washer, Circular saw, Kayak |
+| liisa | liisa123 | Tent (4-person), Ladder |
+| siim | siim123 | Drill, Projector |
 
-Записи ніколи не видаляються. Річ «прибирають» зміною статусу, а оренди назавжди лишаються в історії.
+Ці паролі лише для демо; у базі зберігаються bcrypt-хеші.
+
+### Як користуватися
+
+Після запуску застосунок питає, чи є акаунт: **1) Log in**, **2) Register**. Реєстрація просить username і пароль; зайняте ім'я відхиляється зрозумілим повідомленням. Вхід із неправильним іменем або паролем відхиляється одним і тим самим повідомленням, щоб не розкривати, які акаунти існують. Після входу застосунок знає, хто ви, і імена більше вводити не треба.
+
+- **List an item** — назва, опис, ціна за день. Річ ваша, статус `available`.
+- **View my inventory** — ваші речі зі статусом. Відкрийте річ, щоб зробити Delist чи Relist, або `h` для історії оренд.
+- **Browse listings** — усі доступні речі інших користувачів із ціною та власником. Відкрийте річ, оберіть Rent і введіть кількість днів. Ви стаєте орендарем, річ — `rented`.
+- **Confirm a return** — активні оренди ваших речей за датою повернення.
+- **Exit** — вихід з акаунта і закриття застосунку. Наступний запуск знову починається з входу.
+
+Списки показують 5 записів на сторінці; `n` і `p` — наступна й попередня сторінка, `b` — назад. Ціна — цілі одиниці за день. Час — UTC.
+
+### Правила
+
+| Дія | Хто | З | У |
+|---|---|---|---|
+| List an item | будь-хто після входу | — | `available` |
+| Rent | будь-хто, крім власника | `available` | `rented` |
+| Confirm return | власник | `rented` | `available` (лишається `unlisted`, якщо річ зняли під час оренди) |
+| Delist | власник | `available` або `rented` | `unlisted` |
+| Relist | власник | `unlisted` | `available`, лише після повернення |
+
+**Власника** перевіряє шар Service (`InventoryService.owned`): він завантажує річ і порівнює її `owner_id` з користувачем, що увійшов, перед будь-яким delist, relist, поверненням чи переглядом історії, незалежно від того, що показало меню. Для оренди `RentalValidator` перевіряє протилежне: річ існує і не ваша.
+
+**Паролі** перед збереженням хешуються bcrypt (Password4j, cost 12). Хеш містить власну випадкову сіль і cost; під час входу його обчислюють заново з введеного пароля. Пароль у відкритому вигляді не зберігається і не потрапляє в лог.
+
+### Перевірка вводу і помилки
+
+Кожне поле перевіряє один валідатор на сутність ще до репозиторію: `UserValidator`, `ItemValidator`, `RentalValidator`. Екрани передають їм сирий ввід і самі нічого не перевіряють. Відхиляються: порожні поля чи поля з самих пробілів, від'ємна чи нульова ціна, оренда менше ніж на 1 день, оренда неіснуючої або власної речі.
+
+`UserFacingErrorPresenter` вирішує, що бачить користувач, а що йде в лог. Користувач отримує коротке речення (наприклад, *Rental duration must be at least 1 day.*), лог — операцію, причину і технічні деталі. SQL і коди помилок SQLite користувач не бачить ніколи. Неправильний ввід, чужа річ, заблокована зміна статусу чи помилка бази — це відновні помилки: застосунок повертається в меню. Якщо база не відкривається під час запуску, це записується як `ERROR db.open`, і застосунок завершується. З'єднання закривається на кожному шляху виходу.
+
+### Лог
+
+`app.log` лежить поруч із файлом бази, один запис на рядок: час, рівень, подія, поля `ключ=значення` (приклади в англійській частині). Паролі й хеші не логуються ніколи.
 
 ### Тести і покриття
 
 ```bash
-mvn test            # запустити тести
-mvn clean verify    # тести + звіт JaCoCo
+mvn test            # тести
+mvn clean verify    # тести + звіт JaCoCo у target/site/jacoco/index.html
 ```
 
-Звіт про покриття: `target/site/jacoco/index.html`. Мета — 100% покриття всього коду, включно з CLI. Тести CLI подають заздалегідь заданий ввід і перехоплюють вивід у консоль замість справжньої клавіатури.
-
-### Як користуватися
-
-Під час першого запуску застосунок питає username і зберігає акаунт. Під час наступних запусків він завантажує акаунт і більше не питає.
-
-```
-=== Rental tracker ===
-1) List an item
-2) View my inventory
-3) Record a rental
-4) Confirm a return
-5) Exit
-```
-
-- **List an item** — ввести назву, опис і ціну за день. Річ отримує статус `available`.
-- **View my inventory** — усі ваші речі зі статусом, включно з `unlisted`. Відкрийте річ, щоб побачити опис, ціну, статус, власника і дату виставлення, а також зробити **Delist** або **Relist**.
-- **Record a rental** — список доступних речей з ціною за день. Оберіть річ і введіть ім'я орендаря та кількість днів. Новий орендар створюється автоматично.
-- **Confirm a return** — активні оренди, відсортовані за датою повернення. Відкрийте оренду, щоб побачити річ, орендаря, початок, кінець і статус, і підтвердьте повернення.
-- **Exit** — закриває з'єднання з базою і завершує процес.
-
-Після кожної дії застосунок повертається в головне меню. На неправильний ввід він показує повідомлення і питає знову, а не падає.
-
-**Списки** показують не більше 5 записів на сторінці. *Next* і *Previous* з'являються лише тоді, коли така сторінка існує. Номер запису відкриває детальний перегляд. *Back to list* повертає на ту саму сторінку, *Back* — у головне меню.
-
-### Правила статусів речі
-
-| Дія | З | У |
-|---|---|---|
-| List an item | — | `available` |
-| Record a rental | `available` | `rented` |
-| Confirm return | `rented` | `available` (лишається `unlisted`, якщо її зняли під час оренди) |
-| Delist | `available` або `rented` | `unlisted` |
-| Relist | `unlisted` | `available`, лише якщо немає активної оренди |
-
-Ці правила перевіряє шар Service, а не лише обмеження бази. Якщо Relist заблоковано, CLI показує причину.
-
-### Архітектура
-
-```
-transport ──> service ──> repository ──> infrastructure (SQLite / JDBC)
-                 │             │
-                 └── domain ───┘
-```
-
-| Шар | Пакет | Відповідальність |
-|---|---|---|
-| Transport | `transport` | Меню, запити вводу, пагінація, екрани. Звертається до Service лише через інтерфейси. Без SQL і без бізнес-рішень. |
-| Service | `service` | Створення акаунта, state machine речі, правила оренди, транзакції |
-| Repository | `repository` | CRUD і вибірки з фільтрами. Увесь SQL тут. Перетворює помилки бази на типізовані винятки. |
-| Domain | `domain` | `User`, `Item`, `Rental` і їхні enum-статуси |
-| Infrastructure | `infrastructure` | З'єднання з файлом SQLite, ініціалізація схеми |
-
-### Обробка помилок
-
-Repository перехоплює кожну помилку бази і кидає типізований виняток (`repository.exception`):
-
-| Виняток | Коли |
-|---|---|
-| `DatabaseOpenException` | Файл бази не відкривається (немає файлу, неправильний шлях, немає прав) |
-| `ConstraintViolationException` | Порушено NOT NULL, UNIQUE, CHECK або зовнішній ключ |
-| `RecordNotFoundException` | Запит очікував рядок, а його немає |
-| `MappingException` | Рядок не перетворюється на об'єкт (неправильний тип або несподіваний NULL) |
-
-CLI (`UserFacingErrorPresenter`) показує зрозуміле повідомлення і повертає в меню. Якщо база не відкривається під час запуску, користувач бачить зрозуміле повідомлення, а не stack trace.
-
-### Сценарій демонстрації
-
-1. Запустіть застосунок із новим файлом бази за [інструкцією](docs/DEMO_GUIDE.md). Введіть ім’я.
-2. **List an item.**
-3. **View my inventory**: відкрийте річ, зробіть Delist, потім Relist.
-4. **Record a rental** новому орендарю. Річ зникає зі списку доступних.
-5. Спробуйте зробити Relist знятої речі, яка ще в оренді. Застосунок покаже причину.
-6. **Confirm a return.**
-7. **Exit** і запустіть знову. Username більше не питають, дані на місці.
-8. Запустіть `mvn clean verify` і відкрийте звіт JaCoCo.
-
-Детальніше: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), [`docs/architecture.md`](docs/architecture.md), [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md).
+Кожен тест працює з власним файлом SQLite, створює відомий стан, виконує одну операцію і перевіряє базу напряму. Збережений звіт — у [docs/coverage](docs/coverage/README.md).
 
 ### Команда
 
 | Роль | Зона |
 |---|---|
 | Developer 1 | База і Repository: схема, ERD, підключення SQLite, репозиторії, тестові дані |
-| Developer 2 | CLI / Transport: меню, пагінація, екрани, валідація вводу, тести CLI, README |
-| Developer 3 | Service і Domain: бізнес-логіка, state machine |
+| Developer 2 | CLI / Transport: екран входу, меню, пагінація, екрани, показ помилок, тести CLI, README |
+| Developer 3 | Service і Domain: акаунти, перевірка власника, валідація, state machine |
