@@ -10,8 +10,11 @@ public final class ItemStateMachine {
             case RELIST -> current == UNLISTED && !active;
             case RETURN -> active && (current == RENTED || current == UNLISTED);
         };
-        if (!allowed) throw new IllegalStateException("Cannot " + action + " an item with status " + current
-                + " (active rental = " + active + ")");
+        if (!allowed) {
+            throw new IllegalStateException("Cannot " + action.name().toLowerCase(java.util.Locale.ROOT)
+                    + " an item " + (active ? "that is still out on rental"
+                            : "that is " + current.name().toLowerCase(java.util.Locale.ROOT)));
+        }
         return switch (action) {
             case RENT -> RENTED;
             case DELIST -> UNLISTED;
