@@ -9,13 +9,15 @@ RUN mvn -q -B -DskipTests package dependency:copy-dependencies \
 
 # Run stage: JRE only. Debian-based on purpose: the SQLite driver's native library needs glibc.
 FROM eclipse-temurin:21-jre
-RUN useradd --system --uid 10001 app && mkdir /data && chown app /data
+# The directories exist and belong to the app user, so a new named volume mounted on them is writable.
+RUN useradd --system --uid 10001 app && mkdir -p /data/db /data/logs && chown -R app /data
 WORKDIR /app
 COPY --from=build /src/target/rental-tracker-*.jar app.jar
 COPY --from=build /src/target/lib lib
 COPY data/sample.db seed/sample.db
 USER app
-# The database and app.log live here. Mount a volume so they survive container restarts and rebuilds.
-VOLUME /data
+ENV RENTAL_DB_PATH=/data/db/rental-tracker.db \
+    RENTAL_LOG_PATH=/data/logs/app.log
+VOLUME ["/data/db", "/data/logs"]
 # First start on an empty volume copies the seeded demo database; later starts keep the existing data.
-CMD ["sh", "-c", "[ -f /data/rental-tracker.db ] || cp seed/sample.db /data/rental-tracker.db; exec java --enable-native-access=ALL-UNNAMED -cp 'app.jar:lib/*' dev.rentaltracker.RentalTrackerApplication /data/rental-tracker.db"]
+CMD ["sh", "-c", "[ -f \"$RENTAL_DB_PATH\" ] || cp seed/sample.db \"$RENTAL_DB_PATH\"; exec java --enable-native-access=ALL-UNNAMED -cp 'app.jar:lib/*' dev.rentaltracker.RentalTrackerApplication"]
