@@ -1,0 +1,72 @@
+name: CI
+
+# Every push on every branch. The result shows on the pull request for that branch.
+on:
+  push:
+    branches: ["**"]
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out a clean copy
+        uses: actions/checkout@v5
+
+      - name: Install JDK 17 and Maven cache
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Build
+        run: mvn -B -ntp compile
+
+      - name: Run the test suite and build the coverage report
+        run: mvn -B -ntp verify
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: jacoco-coverage-report
+          path: target/site/jacoco/
+          if-no-files-found: warn
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: surefire-test-results
+          path: target/surefire-reports/
+
+  docker-compose:
+    name: docker-compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out a clean copy
+        uses: actions/checkout@v5
+
+      - name: Build the image through Compose
+        run: docker compose build
+
+      - name: Register a user, then log in again from a new container
+        run: |
+          printf '2\nci-user\nci-pass\n5\n' | docker compose run --rm -T app | tee first.txt
+          grep -q "Account created. Welcome, ci-user!" first.txt
+          docker compose down
+          printf '1\nci-user\nci-pass\n5\n' | docker compose run --rm -T app | tee second.txt
+          grep -q "Welcome back, ci-user!" second.txt
+
+      - name: Seeded demo account works on a fresh volume
+        run: |
+          printf '1\nsiim\nsiim123\n3\nb\n5\n' | docker compose run --rm -T app | tee seed.txt
+          grep -q "Welcome back, siim!" seed.txt
+          grep -q "Pressure washer | 8/day | meelis" seed.txt
+
+      - name: Log is written to its own volume, without passwords
+        run: |
+          docker compose run --rm -T app cat /data/logs/app.log | tee app.log
+          grep -q "user.registered" app.log
+          ! grep -q "ci-pass" app.log
