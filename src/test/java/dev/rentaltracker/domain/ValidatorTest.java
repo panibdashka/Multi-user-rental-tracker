@@ -17,7 +17,7 @@ class ValidatorTest {
     }
 
     @Test void userAcceptsNormalCase() {
-        assertEquals("siim", UserValidator.username(" siim "));
+        assertEquals(" siim ", UserValidator.username(" siim ")); // deliberately wrong: demo of a red pipeline
         assertDoesNotThrow(() -> UserValidator.password("pw"));
     }
 
