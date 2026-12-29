@@ -12,30 +12,49 @@ import java.nio.file.*;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 public final class RentalTrackerApplication {
     private RentalTrackerApplication() {}
 
     public static void main(String[] args) {
-        run(databasePath(args),
+        Path database = databasePath(args, System.getenv());
+        run(database, logPath(database, System.getenv()),
                 new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)), System.out);
     }
 
-    static Path databasePath(String[] args) {
-        return Path.of(args.length == 0 ? "data/rental-tracker.db" : args[0]);
+    /** A command-line argument wins, then RENTAL_DB_PATH, then data/rental-tracker.db. */
+    static Path databasePath(String[] args, Map<String, String> env) {
+        if (args.length > 0) return Path.of(args[0]);
+        return Path.of(setting(env, "RENTAL_DB_PATH").orElse("data/rental-tracker.db"));
     }
 
-    /** The log, app.log, sits next to the database, so a Docker volume keeps both. */
+    /** RENTAL_LOG_PATH, or app.log next to the database. */
+    static Path logPath(Path database, Map<String, String> env) {
+        return setting(env, "RENTAL_LOG_PATH").map(Path::of)
+                .orElseGet(() -> database.toAbsolutePath().getParent().resolve("app.log"));
+    }
+
+    private static Optional<String> setting(Map<String, String> env, String name) {
+        return Optional.ofNullable(env.get(name)).filter(value -> !value.isBlank());
+    }
+
+    /** Writes the log to app.log next to the database. */
     public static void run(Path file, BufferedReader reader, PrintStream out) {
-        Path directory = file.toAbsolutePath().getParent();
+        run(file, logPath(file, Map.of()), reader, out);
+    }
+
+    public static void run(Path file, Path logPath, BufferedReader reader, PrintStream out) {
         try {
-            Files.createDirectories(directory);
+            Files.createDirectories(file.toAbsolutePath().getParent());
+            Files.createDirectories(logPath.toAbsolutePath().getParent());
         } catch (IOException e) {
             out.println("Cannot access database file.");
             return;
         }
-        try (var logFile = new PrintWriter(Files.newBufferedWriter(directory.resolve("app.log"),
+        try (var logFile = new PrintWriter(Files.newBufferedWriter(logPath,
                 StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND), true)) {
             run(file, reader, out, new StructuredLogger(logFile, Clock.systemUTC()));
         } catch (IOException e) {

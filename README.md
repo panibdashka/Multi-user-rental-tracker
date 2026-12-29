@@ -12,20 +12,35 @@ kood/Ukraine team project (3 developers). Project 2 takes the single-user tracke
 
 [Sample database](data/sample.db) · [Demo](docs/DEMO_GUIDE.md) · [ER diagram](docs/ER_DIAGRAM.md) · [Coverage](docs/coverage/README.md)
 
-### Run with Docker
+### Run with Docker Compose
 
-Only Docker is needed.
+Only Docker is needed. From a fresh clone:
 
 ```bash
-docker build -t rental-tracker .
-docker run -it -v rental-data:/data rental-tracker
+docker compose run --rm app
 ```
 
-The database (`/data/rental-tracker.db`) and the log (`/data/app.log`) live on the `rental-data` volume, not inside the container, so stopping, rebuilding or upgrading the container keeps them. On the first start with an empty volume the app copies in the seeded demo database. To read the log: `docker run --rm -v rental-data:/data busybox cat /data/app.log`.
+The first run builds the image from the `Dockerfile`; later runs reuse it. After changing the code, rebuild with `docker compose run --rm --build app`. Use `run`, not `up`: the app is an interactive CLI and `run` attaches your terminal.
+
+`compose.yaml` declares everything the command line used to carry:
+
+| Named volume | Mounted at | Holds |
+|---|---|---|
+| `db` | `/data/db` | the SQLite file, `rental-tracker.db` |
+| `logs` | `/data/logs` | the structured log, `app.log` |
+
+| Environment variable | Value in Compose | Without it |
+|---|---|---|
+| `RENTAL_DB_PATH` | `/data/db/rental-tracker.db` | `data/rental-tracker.db` |
+| `RENTAL_LOG_PATH` | `/data/logs/app.log` | `app.log` next to the database |
+
+The volumes outlive the container: `docker compose down` and an image rebuild keep the data. Only `docker compose down -v` deletes it. On the first start with an empty `db` volume the app copies in the seeded demo database.
+
+Read the log: `docker compose run --rm -T app cat /data/logs/app.log`.
 
 ### Run with Java
 
-Java 17+ and Maven 3.9+. SQLite needs no install; Maven pulls the JDBC driver.
+Java 17+ and Maven 3.9+. SQLite needs no install; Maven pulls the JDBC driver. The same environment variables work here.
 
 ```bash
 mvn -q compile exec:java                                # data/rental-tracker.db, log in data/app.log
@@ -141,7 +156,18 @@ mvn test            # run tests
 mvn clean verify    # tests + JaCoCo report in target/site/jacoco/index.html
 ```
 
+Without Java installed, run the suite in a container: `docker run --rm -v "$PWD":/src -w /src maven:3.9-eclipse-temurin-17 mvn -B verify`.
+
 Each test uses its own SQLite file, sets up a known state, runs one operation and checks the database directly. CLI tests drive the real app with scripted input and read the log file it writes. The saved report is in [docs/coverage](docs/coverage/README.md).
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to every branch, from a clean checkout. Two jobs run in parallel:
+
+1. **tests**: install JDK 17 (with a Maven cache) → `mvn compile` (build) → `mvn verify` (the full test suite, then the JaCoCo report). Any failing test fails the job. The coverage report is uploaded as the `jacoco-coverage-report` artifact on every run, and the raw test results as `surefire-test-results` when tests fail. Download them from the run's Summary page.
+2. **docker-compose**: `docker compose build` → register a user in one container → `docker compose down` → log in as that user from a new container (data survived) → log in as a seeded demo user → check that the log volume holds entries and no password.
+
+`main` is protected: no direct pushes, every change arrives as a pull request, and both jobs are required checks. The pull request shows each job as passed or failed, and the merge button stays disabled until both pass.
 
 ### Team
 
@@ -161,16 +187,26 @@ Each test uses its own SQLite file, sets up a known state, runs one operation an
 
 [Демонстраційна база](data/sample.db) · [Демо](docs/DEMO_GUIDE.md) · [ER-діаграма](docs/ER_DIAGRAM.md) · [Покриття](docs/coverage/README.md)
 
-### Запуск через Docker
+### Запуск через Docker Compose
 
-Потрібен лише Docker.
+Потрібен лише Docker. Зі свіжого клону:
 
 ```bash
-docker build -t rental-tracker .
-docker run -it -v rental-data:/data rental-tracker
+docker compose run --rm app
 ```
 
-База (`/data/rental-tracker.db`) і лог (`/data/app.log`) лежать на томі `rental-data`, а не всередині контейнера, тож зупинка, перезбирання чи оновлення контейнера їх не стирає. Під час першого запуску з порожнім томом застосунок копіює демонстраційну базу. Прочитати лог: `docker run --rm -v rental-data:/data busybox cat /data/app.log`.
+Перший запуск збирає образ із `Dockerfile`, наступні використовують готовий. Після змін у коді перезберіть: `docker compose run --rm --build app`. Використовуйте `run`, а не `up`: застосунок інтерактивний, і `run` під'єднує ваш термінал.
+
+`compose.yaml` описує все, що раніше доводилося вводити вручну:
+
+| Іменований том | Шлях у контейнері | Що зберігає |
+|---|---|---|
+| `db` | `/data/db` | файл SQLite `rental-tracker.db` |
+| `logs` | `/data/logs` | структурований лог `app.log` |
+
+Змінні середовища `RENTAL_DB_PATH` і `RENTAL_LOG_PATH` задають шлях до бази й до логу. Без них база — `data/rental-tracker.db`, а лог — `app.log` поруч із базою.
+
+Томи живуть довше за контейнер: `docker compose down` і перезбирання образу дані не стирають. Видаляє їх лише `docker compose down -v`. Під час першого запуску з порожнім томом `db` застосунок копіює демонстраційну базу. Прочитати лог: `docker compose run --rm -T app cat /data/logs/app.log`.
 
 ### Запуск через Java
 
@@ -236,7 +272,18 @@ mvn test            # тести
 mvn clean verify    # тести + звіт JaCoCo у target/site/jacoco/index.html
 ```
 
+Без Java тести можна запустити в контейнері: `docker run --rm -v "$PWD":/src -w /src maven:3.9-eclipse-temurin-17 mvn -B verify`.
+
 Кожен тест працює з власним файлом SQLite, створює відомий стан, виконує одну операцію і перевіряє базу напряму. Збережений звіт — у [docs/coverage](docs/coverage/README.md).
+
+### Безперервна інтеграція (CI)
+
+`.github/workflows/ci.yml` запускається на кожен push у будь-яку гілку, з чистого checkout. Паралельно працюють два jobs:
+
+1. **tests**: встановити JDK 17 (з кешем Maven) → `mvn compile` (збирання) → `mvn verify` (усі тести, потім звіт JaCoCo). Будь-який тест, що впав, валить job. Звіт про покриття завантажується як артефакт `jacoco-coverage-report` після кожного запуску, а результати тестів — як `surefire-test-results`, якщо тести впали.
+2. **docker-compose**: `docker compose build` → зареєструвати користувача в одному контейнері → `docker compose down` → увійти цим користувачем із нового контейнера (дані збереглися) → увійти демо-користувачем → перевірити, що лог є на своєму томі і в ньому немає пароля.
+
+Гілка `main` захищена: прямі push заборонені, кожна зміна йде через pull request, обидва jobs — обов'язкові перевірки. PR показує, пройшов чи впав кожен job, а кнопка злиття недоступна, доки обидва не пройдуть.
 
 ### Команда
 
